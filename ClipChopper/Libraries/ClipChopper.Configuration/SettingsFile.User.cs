@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.Json.Nodes;
+using ClipChopper.Configuration.Binding;
 using ClipChopper.Configuration.Validation;
 using ClipChopper.Domain;
 using ClipChopper.Domain.Output;
@@ -98,7 +99,9 @@ public sealed partial class SettingsFile
             nameof(SavingSettings.OutputExtension),
             nameof(SavingSettings.ShareExtension),
             nameof(SavingSettings.OutputFolder),
-            nameof(SavingSettings.SaveHistoryEnabled)
+            nameof(SavingSettings.SaveHistoryEnabled),
+            nameof(SavingSettingsInput.SaveHistoryRetryCount),
+            nameof(SavingSettingsInput.SaveHistoryRetryDelayMs)
         );
     }
 

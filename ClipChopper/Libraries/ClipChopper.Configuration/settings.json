@@ -10,7 +10,10 @@
     "Files": {},
     "Editor": {},
     "Appearance": {},
-    "Saving": {},
+    "Saving": {
+      "SaveHistoryRetryCount": 1,
+      "SaveHistoryRetryDelayMs": 50
+    },
     "Updates": {}
   },
   "NamingSettings": {

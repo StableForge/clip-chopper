@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ClipChopper.Configuration;
 using ClipChopper.Domain;
+using ClipChopper.Domain.Output;
 using ClipChopper.Domain.Selection;
 using ClipChopper.Editing.Encoding;
 using ClipChopper.Editing.Publication;
@@ -58,6 +59,7 @@ internal sealed class ExportRequest
         : _settings.VideoForExport();
     internal AudioSelection Audio => _settings.Audio;
     internal string? HistoryDirectory => _settings.HistoryDirectory;
+    internal HistoryRetryPolicy HistoryRetry => _settings.HistoryRetry;
 
     internal bool MatchesMutableInputs(AdvancedSaveSettings settings, ClipStreams streams) =>
         _settings.Video == settings.Video &&

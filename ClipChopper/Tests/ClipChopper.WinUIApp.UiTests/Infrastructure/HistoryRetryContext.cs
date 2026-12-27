@@ -1,8 +1,13 @@
+using System.Diagnostics;
+
 namespace ClipChopper.WinUIApp.UiTests.Infrastructure;
 
-internal sealed class HistoryRetryContext(string destination, Action releaseWriter) : SynchronizationContext
+internal sealed class HistoryRetryContext(string destination, Action releaseWriter, int releaseOnRetry = 1) : SynchronizationContext
 {
-    private int _released;
+    private int _retries;
+    private readonly Stopwatch _wait = new();
+
+    public TimeSpan TimeSinceFirstRetry => _wait.Elapsed;
 
     public T Run<T>(Func<T> action)
     {
@@ -20,10 +25,19 @@ internal sealed class HistoryRetryContext(string destination, Action releaseWrit
 
     public override void Post(SendOrPostCallback callback, object? state)
     {
-        // Publication and the first open run together. The retry posts after the trim exists.
-        if (File.Exists(destination) && Interlocked.Exchange(ref _released, 1) == 0)
+        // Publication and the first open run together. Each retry posts after the trim exists.
+        if (File.Exists(destination))
         {
-            releaseWriter();
+            var retry = Interlocked.Increment(ref _retries);
+            if (retry == 1)
+            {
+                _wait.Start();
+            }
+            if (retry == releaseOnRetry)
+            {
+                _wait.Stop();
+                releaseWriter();
+            }
         }
 
         base.Post(

@@ -13,15 +13,14 @@ internal sealed class UserSettingsValidator : AbstractValidator<UserSettings>
         RuleFor(user => user.Appearance).NotNull().SetValidator(new AppearanceSettingsValidator());
     }
 
-    public UserSettings ApplyDefaults(UserSettingsInput input)
+    public UserSettings ApplyDefaults(UserSettingsInput input, UserSettings defaults)
     {
-        var defaults = new UserSettings();
         var user = new UserSettings
         {
             Files = input.Files?.Bind() ?? defaults.Files,
             Editor = input.Editor?.Bind(defaults.Editor) ?? defaults.Editor,
             Appearance = input.Appearance?.Bind(defaults.Appearance) ?? defaults.Appearance,
-            Saving = input.Saving?.Bind() ?? defaults.Saving,
+            Saving = input.Saving?.Bind(defaults.Saving.HistoryRetry) ?? defaults.Saving,
             Updates = input.Updates?.Bind() ?? defaults.Updates,
         };
         var result = Validate(user);

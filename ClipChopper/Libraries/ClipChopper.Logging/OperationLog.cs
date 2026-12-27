@@ -116,7 +116,7 @@ public sealed class OperationLog : IDisposable
             UnauthorizedAccessException => FailureReason.AccessDenied,
             FileNotFoundException => FailureReason.MissingFile,
             DirectoryNotFoundException => FailureReason.MissingFolder,
-            IOException { HResult: unchecked((int)0x80070070) or unchecked((int)0x80070027) } => FailureReason.DiskFull,
+            IOException { HResult: WindowsFileHResults.DiskFull or WindowsFileHResults.HandleDiskFull } => FailureReason.DiskFull,
             IOException => FailureReason.FileAccess,
             InvalidDataException => FailureReason.InvalidData,
             ArgumentException or InvalidOperationException => FailureReason.InvalidSelection,
