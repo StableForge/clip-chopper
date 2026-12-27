@@ -38,7 +38,7 @@ internal static class ClipTrimmer
         }
         Debug.WriteLine(arguments.Arguments);
         destination.VerifyIdentity();
-        await arguments.ProcessAsynchronously(throwOnError: true, cancellationToken: cancellationToken);
+        await arguments.CancellableThrough(cancellationToken, TimeSpan.Zero).ProcessAsynchronously(throwOnError: true);
     }
 
     internal static FFMpegArgumentProcessor Build(
