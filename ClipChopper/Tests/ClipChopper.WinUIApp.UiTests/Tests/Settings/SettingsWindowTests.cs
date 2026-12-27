@@ -285,7 +285,7 @@ public sealed class SettingsWindowTests
         const int volume = 37;
         using (var app = _clip.OpenInAppWithSettings(folder.Path, openClip: false))
         {
-            var before = app.Page.DirectoryList.BoundingRectangle.Width;
+            var before = app.WaitForDirectoryListWidth();
             var page = app.OpenSettings();
             var preview = page.Find("PlayerPreview").BoundingRectangle.Left;
             page.Choose("PaneWidth", $"{wide} px");
@@ -301,7 +301,7 @@ public sealed class SettingsWindowTests
         using (var app = _clip.OpenInAppWithSettings(folder.Path, openClip: false))
         {
             var expected = CaptureRegions.Scale(wide, app.WindowDpi);
-            Assert.InRange(app.Page.DirectoryList.BoundingRectangle.Width, expected - 1, expected + 1);
+            Assert.InRange(app.WaitForDirectoryListWidth(), expected - 1, expected + 1);
             var original = app.Window.BoundingRectangle;
             var narrow = CaptureRegions.Scale(480, app.WindowDpi);
             app.Window.Patterns.Transform.Pattern.Resize(narrow, original.Height);
@@ -326,7 +326,7 @@ public sealed class SettingsWindowTests
 
         using var restarted = _clip.OpenInAppWithSettings(folder.Path, openClip: false);
         var defaults = CaptureRegions.Scale(256, restarted.WindowDpi);
-        Assert.InRange(restarted.Page.DirectoryList.BoundingRectangle.Width, defaults - 1, defaults + 1);
+        Assert.InRange(restarted.WaitForDirectoryListWidth(), defaults - 1, defaults + 1);
         var playback = restarted.OpenSettings();
         playback.Select("PlaybackTab");
         Assert.Equal("Auto", playback.Selection("PreciseSeeking"));
