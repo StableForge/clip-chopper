@@ -69,6 +69,41 @@ public sealed class TestClipFixture : IDisposable
         return path;
     }
 
+    internal string CreateAudioOnlyCopy(string folder)
+    {
+        var path = Path.Combine(folder, "audio-only.mp4");
+        var command = new ProcessStartInfo(FFmpegPath)
+        {
+            ArgumentList = { "-v", "error", "-i", ClipPath, "-vn", "-c:a", "copy", path },
+        };
+        var result = MediaTool.Run(command, "audio-only test file", UiTiming.Timeout);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException(result.Error);
+        }
+        return path;
+    }
+
+    internal static string CreateVideoWithOneKeyFrame(string folder, int seconds, int frameRate = 60)
+    {
+        var path = Path.Combine(folder, "one-key-frame.mp4");
+        var source = FormattableString.Invariant($"testsrc2=size=1920x1080:rate={frameRate}:duration={seconds},format=yuv420p");
+        var command = new ProcessStartInfo(FFmpegPath)
+        {
+            ArgumentList =
+            {
+                "-v", "error", "-f", "lavfi", "-i", source,
+                "-c:v", "libx264", "-preset", "ultrafast", "-g", "100000", path,
+            },
+        };
+        var result = MediaTool.Run(command, "video with one key frame", UiTiming.Timeout);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException(result.Error);
+        }
+        return path;
+    }
+
     public TestClipFixture()
         : this(UiEnvironment.NoUiTestRuns ? null : FFmpegPath)
     {
