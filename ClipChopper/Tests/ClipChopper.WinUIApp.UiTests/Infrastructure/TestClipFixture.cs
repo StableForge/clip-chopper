@@ -17,7 +17,10 @@ public sealed class TestClipFixture : IDisposable
 
     internal static string FFmpegPath => Path.Combine(TestPaths.FFmpegDirectory, AppConstants.FFmpegExecutable);
 
-    internal static string CreateRecording(string folder, string name, params string[] arguments)
+    internal static string CreateRecording(string folder, string name, params string[] arguments) =>
+        CreateRecording(folder, name, UiTiming.Timeout, arguments);
+
+    private static string CreateRecording(string folder, string name, TimeSpan timeout, params string[] arguments)
     {
         var path = Path.Combine(folder, name);
         var command = new ProcessStartInfo(FFmpegPath) { ArgumentList = { "-v", "error" } };
@@ -26,7 +29,7 @@ public sealed class TestClipFixture : IDisposable
             command.ArgumentList.Add(argument);
         }
         command.ArgumentList.Add(path);
-        var result = MediaTool.Run(command, "test recording", UiTiming.Timeout);
+        var result = MediaTool.Run(command, "test recording", timeout);
         return result.ExitCode == 0 ? path : throw new InvalidOperationException(result.Error);
     }
 
@@ -102,6 +105,21 @@ public sealed class TestClipFixture : IDisposable
             throw new InvalidOperationException(result.Error);
         }
         return path;
+    }
+
+    /// <summary>
+    /// One software decoder thread needs many seconds to reach the middle of this recording.
+    /// </summary>
+    internal static string CreateSlowVideo(string folder)
+    {
+        using var parts = new TestSettingsFolder();
+        // GPUs do not decode this format, and FFmpeg uses one thread for it.
+        var encodingTimeout = TimeSpan.FromSeconds(60);
+        var part = CreateRecording(parts.Path, "part.mkv", encodingTimeout,
+            "-f", "lavfi", "-i", "testsrc2=size=7680x4320:rate=60:duration=0.5", "-pix_fmt", "yuv420p", "-c:v", "flv", "-g", "600");
+        // Repeat the packets without the later key frames, so a seek starts from the beginning.
+        return CreateRecording(folder, "slow.mkv",
+            "-stream_loop", "39", "-i", part, "-c", "copy", "-bsf:v", @"noise=drop=key*gt(n\,0)");
     }
 
     public TestClipFixture()

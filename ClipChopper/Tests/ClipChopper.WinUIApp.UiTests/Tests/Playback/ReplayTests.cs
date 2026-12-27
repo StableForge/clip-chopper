@@ -17,6 +17,25 @@ public sealed class ReplayTests
     }
 
     [UiFact]
+    public void CancellingReplayKeepsTheFirstPictureAvailableForStart()
+    {
+        // Arrange.
+        using var app = _clip.OpenInApp();
+        app.Page.MarkRange(TestClipFixture.StartMs, TestClipFixture.EndMs);
+        app.Page.SeekTo(10000);
+        var play = app.Page.PlayButton.Patterns.Invoke.Pattern;
+
+        // Act.
+        play.Invoke();
+        play.Invoke();
+        app.Page.StartFragmentButton.Patterns.Invoke.Pattern.Invoke();
+
+        // Assert. The second click can arrive just after playback starts.
+        WaitFor(() => app.Page.ReadRange()?.StartMs < 500, "Start could not use the first picture after cancelling replay.");
+        Assert.Equal(TestClipFixture.EndMs, app.Page.ReadRange()?.StopMs);
+    }
+
+    [UiFact]
     public void PlayStartsAgainAfterTheClipEnds()
     {
         // Arrange.

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using ClipChopper.WinUIApp.UiTests.Driver;
 using ClipChopper.WinUIApp.UiTests.Infrastructure;
+using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using Xunit;
 
@@ -352,8 +353,18 @@ public sealed class FrameStepTests
             throwOnTimeout: true
         );
         Assert.False(File.Exists(output), "Save used the previous end mark.");
+        var reason = app.Window.FindFirstDescendant(f => f.ByAutomationId("ExportNotice"));
+        Assert.NotNull(reason);
+        Assert.Equal("Export cancelled. Set End again or use Edit clip times.", reason.Name);
         Assert.Equal(TestClipFixture.EndMs, app.Page.ReadRange()?.StopMs);
         app.Page.MarkEnd(correctedEnd);
+        Retry.WhileTrue(
+            () => app.Window.FindFirstDescendant(f => f.ByAutomationId("ExportNotice")) != null,
+            UiTiming.Timeout,
+            UiTiming.PollInterval,
+            throwOnTimeout: true,
+            timeoutMessage: "The notice stayed after the correction."
+        );
         app.Page.SaveButton.Patterns.Invoke.Pattern.Invoke();
         Retry.WhileFalse(
             () => File.Exists(output) && app.Page.SaveButton.IsEnabled,
@@ -362,6 +373,66 @@ public sealed class FrameStepTests
             throwOnTimeout: true
         );
         Assert.InRange(ClipProbe.Duration(output) * 1000, correctedEnd, correctedEnd + 100);
+    }
+
+    [UiTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AdvancedSaveNamesTheMarksUntilTheUserConfirmsTheTimes(bool showAnotherStatus)
+    {
+        // Arrange.
+        using var settings = new TestSettingsFolder();
+        using var app = _clip.OpenInAppWithSettings(settings.Path);
+        var draft = app.OpenAdvancedSave();
+        string? Notice() => app.Window.FindFirstDescendant(f => f.ByAutomationId("ExportNotice"))?.Name;
+        // No frame starts in the last millisecond of this recording.
+        app.Page.SeekTo(9999);
+        app.Page.StartFragmentButton.Patterns.Invoke.Pattern.Invoke();
+        app.Page.EndFragmentButton.Patterns.Invoke.Pattern.Invoke();
+
+        // Act and assert.
+        draft.TrySave();
+        const string both = "Export cancelled. Set Start and End again or use Edit clip times.";
+        Assert.Equal(both, draft.WaitForText("SaveStatus"));
+        Assert.Equal(both, Notice());
+
+        app.Page.SeekTo(TestClipFixture.StartMs);
+        app.Page.MarkStart(TestClipFixture.StartMs);
+        const string end = "Export cancelled. Set End again or use Edit clip times.";
+        WaitFor(() => Notice() == end && draft.WaitForText("SaveStatus") == end, "The notice still names the corrected mark.");
+        if (showAnotherStatus)
+        {
+            draft.SaveAsDefault();
+        }
+
+        app.Page.EditMarksButton.Patterns.Invoke.Pattern.Invoke();
+        WaitFor(() => app.Window.FindFirstDescendant(f => f.ByAutomationId("EndTime")) != null, "The clip times did not open.");
+        app.Window.FindFirstDescendant(f => f.ByAutomationId("PrimaryButton"))?.Patterns.Invoke.Pattern.Invoke();
+        WaitFor(() => Notice() == null, "The notice stayed after the user confirmed the times.");
+        Assert.Equal(showAnotherStatus, draft.ShowsSaveStatus);
+    }
+
+    [UiFact]
+    public void ASlowSeekExplainsWhatToDo()
+    {
+        // Arrange.
+        using var folder = new TestSettingsFolder();
+        var path = TestClipFixture.CreateSlowVideo(folder.Path);
+        using var app = ClipChopperApp.Launch(new AppLaunchOptions { OpenFile = path });
+        app.Page.WaitUntilOpened(UiTiming.Timeout);
+        var slider = app.Page.SeekSlider.Patterns.RangeValue.Pattern;
+        const int target = 12000;
+
+        // Act.
+        slider.SetValue(target);
+        app.Page.EndFragmentButton.Patterns.Invoke.Pattern.Invoke();
+        WaitFor(() => app.Window.FindFirstDescendant(f => f.ByAutomationId("CloseButton")) != null, "The slow seek did not time out.");
+        var texts = app.Window.FindAllDescendants(f => f.ByControlType(ControlType.Text)).Select(text => text.Name).ToArray();
+
+        // Assert.
+        // The editor cannot close cleanly while it still decodes. The nearest frame is a few milliseconds away.
+        WaitFor(() => slider.Value.Value is > 0 and not target, "The picture did not arrive.");
+        Assert.Contains("Your last action was skipped. Wait for this position to load and try again, or choose another position.", texts);
     }
 
     [UiFact]
@@ -577,5 +648,10 @@ public sealed class FrameStepTests
 
         // Assert.
         Assert.True(answered < stepped / 2, $"The window answered after {answered}. The step took {stepped}.");
+    }
+
+    private static void WaitFor(Func<bool> condition, string message)
+    {
+        Retry.WhileFalse(condition, UiTiming.Timeout, UiTiming.PollInterval, throwOnTimeout: true, timeoutMessage: message);
     }
 }
