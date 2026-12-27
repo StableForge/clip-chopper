@@ -20,6 +20,7 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
     private int _marks;
     private int _refusedMarks;
     private PendingSeek? _replay;
+    private Task? _playCommand;
     private int _version;
 
     public void Select(string? path)
@@ -44,12 +45,19 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
         _seek?.Dispose();
         _seek = null;
         CancelReplay();
+        _playCommand = null;
     }
 
     public void Seek(Action seek, long? position)
     {
-        // A relative jump may do nothing at zero. Keep waiting for the first picture.
-        if (position == null)
+        // A mark or another command between the steps and the slider already ended the batch.
+        if (position != null)
+        {
+            _steps?.Cancel();
+        }
+
+        // A relative jump or a command queued after Play still needs the first picture.
+        if (position == null || _last != _playCommand)
         {
             _replay = null;
         }
@@ -111,7 +119,7 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
             return;
         }
 
-        Enqueue(TogglePlaybackAsync);
+        _playCommand = Enqueue(TogglePlaybackAsync);
     }
 
     private void CancelReplay()
@@ -168,11 +176,11 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
             return;
         }
 
-        var steps = new FrameSteps(count);
+        var steps = new FrameSteps(count, _steps);
         Enqueue(async version =>
         {
             var before = player.CurTime;
-            await RunOnWorkerAsync(version, () => ShowFrames(steps.Take(), version));
+            await RunOnWorkerAsync(version, () => ShowFrames(steps, version));
             if (IsCurrent(version) && player.CurTime != before)
             {
                 // Returning to this frame later must not restore the slider maximum.
@@ -208,43 +216,32 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
 
     private bool IsCurrent(int version) => version == Volatile.Read(ref _version);
 
-    private void ShowFrames(int steps, int version)
+    private void ShowFrames(FrameSteps batch, int version)
     {
-        if (!player.Video.IsOpened || player.VideoDecoder == null || (steps < 0 && player.CurTime <= 0))
+        var steps = batch.Take();
+        if (!player.Video.IsOpened || player.VideoDecoder == null)
         {
             return;
         }
 
-        for (; steps > 0 && IsCurrent(version); steps--)
+        for (; steps > 0 && !batch.Cancelled && IsCurrent(version); steps--)
         {
             player.ShowFrameNext();
         }
 
-        if (steps < 0 && player.Status == Status.Ended && IsCurrent(version))
+        // A nominal frame rate cannot tell us where the previous pictures start.
+        for (; steps < 0 && player.CurTime > 0 && !batch.Cancelled && IsCurrent(version); steps++)
         {
-            ShowPreviousFrame();
-            steps++;
+            player.ShowFramePrev();
+            // Flyleaf leaves playback in reverse after ShowFramePrev.
+            player.ReversePlayback = false;
         }
 
-        var start = player.CurTime;
-        if (steps < -1 && IsCurrent(version))
+        // A step pauses playback even when the slider replaces its destination.
+        if (batch.Cancelled && IsCurrent(version) && player.IsPlaying)
         {
-            // A single jump avoids decoding from the previous key frame for every click.
-            player.ShowFrame(Math.Max(0, player.VideoDecoder.GetFrameNumber(start) + steps));
+            player.Pause();
         }
-
-        // A variable frame rate can leave the player at the same time after a jump.
-        if (steps < 0 && start > 0 && IsCurrent(version) && player.CurTime >= start)
-        {
-            ShowPreviousFrame();
-        }
-    }
-
-    private void ShowPreviousFrame()
-    {
-        player.ShowFramePrev();
-        // Flyleaf leaves playback in reverse after ShowFramePrev.
-        player.ReversePlayback = false;
     }
 
     private void Run(Action command) => Enqueue(version => RunOnWorkerAsync(version, command));

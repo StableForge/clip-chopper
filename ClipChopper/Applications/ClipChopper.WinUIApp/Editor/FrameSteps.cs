@@ -6,10 +6,17 @@ namespace ClipChopper.WinUIApp.Editor;
 /// <summary>
 /// Frame steps in one direction that wait for the player. More steps can join until the worker takes them.
 /// </summary>
-internal sealed class FrameSteps(int count)
+internal sealed class FrameSteps(int count, FrameSteps? previous)
 {
     private const int Taken = int.MinValue;
     private int _count = count;
+    // Reversing direction starts another batch, but the slider replaces the whole sequence.
+    private readonly FrameSteps? _first = previous?._first ?? previous;
+    private volatile bool _cancelled;
+
+    public bool Cancelled => (_first ?? this)._cancelled;
+
+    public void Cancel() => (_first ?? this)._cancelled = true;
 
     public bool TryAdd(int steps)
     {
