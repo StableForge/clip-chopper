@@ -43,9 +43,10 @@ public sealed class SaveIntegrationTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task SaveAndSaveAsRespectTheHistoryChoiceForMatchingNamesInDifferentFolders(bool enabled)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task SaveAndSaveAsRespectTheHistoryChoiceForMatchingNamesInDifferentFolders(bool enabled, bool busy)
     {
         using var user = new TestSettingsFolder();
         using var clip = new TestClipFixture(twoAudioTracks: false);
@@ -86,11 +87,23 @@ public sealed class SaveIntegrationTests
             var destination = Path.Combine(other.Path, Path.GetFileName(saved.TrimPath));
             var manual = new ClipExport(second, settings, false, encoders, log);
             var picked = new PickedFile(destination);
-            var result = await RunSafety.WaitForSaveAsync(
-                manual.SaveAsync(range, streams, null, picked, progress: null)
-            );
+            using var cancellation = new CancellationTokenSource();
+            using var writer = busy
+                ? File.Open(SavedOutput.HistoryPath(user.Path), FileMode.Open, FileAccess.ReadWrite, FileShare.Read)
+                : null;
+            Task<ExportResult> Save() => manual.SaveAsync(range, streams, null, picked, null, cancellation.Token);
+            var context = new HistoryRetryContext(destination, () =>
+            {
+                writer!.Dispose();
+                cancellation.Cancel();
+            });
+            var result = await RunSafety.WaitForSaveAsync(busy ? context.Run(Save) : Save());
             Assert.Null(result.Error);
             Assert.Null(result.HistoryWarning);
+            Assert.Equal(busy, cancellation.IsCancellationRequested);
+            Assert.False(result.Cancelled);
+            Assert.True(File.Exists(saved.TrimPath));
+            Assert.True(File.Exists(destination));
             Assert.Equal(destination, result.TrimPath);
             Assert.Null(result.SharePath);
             Assert.False(File.Exists(SavedOutput.HistoryPath(first.File.DirectoryName!)));
@@ -392,19 +405,31 @@ public sealed class SaveIntegrationTests
             }
 
             var before = File.ReadAllBytes(history);
+            using var other = new TestSettingsFolder();
+            var otherSettings = settings with { OutputFolder = SaveFolder.FromPath(other.Path) };
+            var second = new ClipExport(source, otherSettings, false, encoders, log);
             var info = new FileInfo(history);
             try
             {
                 info.IsReadOnly = problem == HistoryProblem.ReadOnly;
                 using var fileLock = problem == HistoryProblem.Locked
-                    ? File.Open(history, FileMode.Open, FileAccess.Read, FileShare.None)
+                    ? File.Open(history, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)
                     : null;
                 var blocked = await RunSafety.WaitForSaveAsync(
-                    export.SaveAsync(range, streams, null, null, progress: null)
+                    second.SaveAsync(range, streams, null, null, progress: null)
                 );
                 Assert.Null(blocked.Error);
-                Assert.NotNull(blocked.HistoryWarning);
+                Assert.True(File.Exists(first.TrimPath));
                 Assert.True(File.Exists(blocked.TrimPath));
+                Assert.Equal(other.Path, Path.GetDirectoryName(blocked.TrimPath));
+                Assert.NotNull(blocked.HistoryWarning);
+                var reason = problem switch
+                {
+                    HistoryProblem.Locked => "busy, so a file from this save is missing from history",
+                    HistoryProblem.ReadOnly => "write",
+                    _ => "incomplete",
+                };
+                Assert.Contains(reason, blocked.HistoryWarning, StringComparison.OrdinalIgnoreCase);
             }
             finally
             {

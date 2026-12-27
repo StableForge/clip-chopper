@@ -179,7 +179,7 @@ public sealed class ClipExport
                 );
                 cancellationToken.ThrowIfCancellationRequested();
                 trim = output.Publish();
-                RecordHistory(request, trim, share: false);
+                await RecordHistoryAsync(request, trim, share: false);
                 _log.Succeeded(stage, save);
             }
 
@@ -204,7 +204,7 @@ public sealed class ClipExport
 
             var encoder = new ShareEncoder(request, main, Path.GetFileName(trim), progress);
             var copy = await encoder.PublishAsync(cancellationToken);
-            RecordHistory(request, copy.Path, share: true);
+            await RecordHistoryAsync(request, copy.Path, share: true);
             _log.Succeeded(stage, save);
             return new ExportResult(trim, copy.Path, historyWarning) { TargetSize = copy.Size };
         }
@@ -230,12 +230,12 @@ public sealed class ClipExport
             return new ExportResult(trim, null, historyWarning) { Error = log };
         }
 
-        void RecordHistory(ExportRequest request, string path, bool share)
+        async Task RecordHistoryAsync(ExportRequest request, string path, bool share)
         {
             // Once publication succeeds, complete the history entry even after cancellation.
             if (request.HistoryDirectory is { } folder)
             {
-                historyWarning = SaveHistory.Append(folder, request.Source, request.Range, path, share) ?? historyWarning;
+                historyWarning = await SaveHistory.AppendAsync(folder, request.Source, request.Range, path, share) ?? historyWarning;
             }
         }
     }
