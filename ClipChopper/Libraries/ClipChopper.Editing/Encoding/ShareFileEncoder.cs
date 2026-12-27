@@ -80,7 +80,7 @@ internal sealed class ShareFileEncoder(
                 );
             }
             candidate.VerifyIdentity();
-            await arguments.ProcessAsynchronously(throwOnError: true, cancellationToken: token);
+            await arguments.CancellableThrough(token, TimeSpan.Zero).ProcessAsynchronously(throwOnError: true);
             return candidate;
         }
         catch

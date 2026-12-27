@@ -3,6 +3,7 @@ using System.Globalization;
 using ClipChopper.Configuration;
 using ClipChopper.Domain;
 using ClipChopper.Domain.Media;
+using ClipChopper.Domain.Output;
 using ClipChopper.Editing;
 using ClipChopper.Editing.Encoding;
 using ClipChopper.Editing.Publication;
@@ -110,6 +111,59 @@ public sealed class ExportCancellationTests
             Assert.Equal(previousFile, File.ReadAllText(destination));
         }
         Assert.Equal(atEnd, progress.ReachedEnd);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelDoesNotWaitForASlowEncoderToFinishItsQueue(bool targetSize)
+    {
+        using var clip = new TestClipFixture(twoAudioTracks: false);
+        var source = VideoFile.FromFile(new FileInfo(RepeatForEncoding(clip.ClipPath)));
+        Assert.NotNull(source);
+        using var folder = new TestSettingsFolder();
+        var file = new SettingsFile(null);
+        var settings = new AdvancedSavePreferences(file.LoadAsUser(), file).Settings with
+        {
+            OutputFolder = SaveFolder.FromPath(folder.Path),
+            Video = new VideoSettings(true, VideoEncoder.X265) { Preset = "slower", Height = 1080, BitrateKbps = 2500 },
+            Share = new ShareSettings(SeparateFile: false),
+            TargetMegabytes = targetSize ? 20m : null,
+        };
+        using var encoders = new EncoderCheck(TestPaths.FFmpegDirectory, [VideoEncoder.X265.Name]);
+        await RunSafety.WaitForEncodersAsync(encoders);
+        using var log = new OperationLog(settingsDirectory: null);
+        var export = new ClipExport(source, settings, false, encoders, log);
+        using var stop = new CancellationTokenSource();
+        var progress = new EncodingStarted();
+        var previous = GlobalFFOptions.Current;
+        GlobalFFOptions.Configure(new FFOptions { BinaryFolder = TestPaths.FFmpegDirectory });
+        try
+        {
+            var duration = TimeSpan.FromSeconds(ClipSeconds * Copies);
+            var save = export.SaveAsync(
+                new EncodingRange(TimeSpan.Zero, duration, duration),
+                new ClipStreams([0], [1], [], []),
+                null,
+                null,
+                progress,
+                stop.Token
+            );
+            await Task.WhenAny(progress.Started, save).WaitAsync(UiTiming.Timeout);
+            // Give the slow encoder time to queue frames before cancellation.
+            await Task.Delay(TimeSpan.FromSeconds(1.5));
+            var cancelled = Stopwatch.GetTimestamp();
+            stop.Cancel();
+            var result = await RunSafety.WaitForSaveAsync(save);
+
+            Assert.True(result.Cancelled, result.Error);
+            Assert.InRange(Stopwatch.GetElapsedTime(cancelled), TimeSpan.Zero, TimeSpan.FromSeconds(1.5));
+            Assert.Empty(Directory.GetFiles(folder.Path));
+        }
+        finally
+        {
+            GlobalFFOptions.Configure(previous);
+        }
     }
 
     private static string RepeatForEncoding(string source)
