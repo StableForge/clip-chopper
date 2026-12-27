@@ -39,6 +39,10 @@ internal sealed record ShareInput(int VideoIndex, long? VideoBitrate, VideoExten
                 $"The {rules.MixFormat} encoder {rules.MixEncoder} is unavailable. Choose compatible audio tracks to copy or another file type."
             );
         }
+        if (profile.Reencode && audio.Mode != AudioMode.Mix && indices.Any(audio.Includes))
+        {
+            options += " -copypriorss:a 0";
+        }
         return new ShareInput(video.Index, video.BitRate, container, options);
     }
 
