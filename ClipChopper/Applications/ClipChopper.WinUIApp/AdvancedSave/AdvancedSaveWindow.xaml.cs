@@ -10,6 +10,7 @@ using ClipChopper.Editing;
 using ClipChopper.Editing.Encoding;
 using ClipChopper.Editing.Planning;
 using ClipChopper.Editing.Playback;
+using ClipChopper.Editing.Publication;
 using ClipChopper.WinUIApp.Windowing;
 using Microsoft.UI.Xaml;
 
@@ -93,7 +94,7 @@ public sealed partial class AdvancedSaveWindow : Window
         SaveStatus.Visibility = Visibility.Visible;
     }
 
-    internal async Task<bool> CheckOutputsAsync(string? pickedPath)
+    internal async Task<bool> CheckOutputsAsync(ClipExport export, PickedFile? selection)
     {
         if (_outputs is { IsFaulted: true } or { IsCanceled: true })
         {
@@ -117,16 +118,16 @@ public sealed partial class AdvancedSaveWindow : Window
         {
             return false;
         }
-        if (pickedPath == null && OutputPage.HasNameError)
+        if (selection == null && OutputPage.HasNameError)
         {
             Pages.SelectedItem = OutputTab;
             return false;
         }
 
         var settings = Draft.Settings;
-        if (pickedPath != null)
+        if (selection != null)
         {
-            if (VideoExtension.FromSuffix(Path.GetExtension(pickedPath)) is not { } picked)
+            if (VideoExtension.FromSuffix(Path.GetExtension(selection.Path)) is not { } picked)
             {
                 ShowStatus("Choose a supported video file type.");
                 return false;
@@ -150,15 +151,22 @@ public sealed partial class AdvancedSaveWindow : Window
         }
 
         // A different trim format in Save as can bring the second file back.
-        if (summary.FileCount != 2 || !OutputPage.HasInvalidMainName)
+        if (summary.FileCount == 2 && OutputPage.HasInvalidMainName)
         {
-            return true;
+            Pages.SelectedItem = OutputTab;
+            var message = OutputPage.HasNameError
+                ? "Correct the main file name before saving to this format."
+                : "Change the trim format here to edit the main file name.";
+            ShowStatus(message);
+            return false;
         }
-        Pages.SelectedItem = OutputTab;
-        ShowStatus(OutputPage.HasNameError
-            ? "Correct the main file name before saving to this format."
-            : "Change the trim format here to edit the main file name.");
-        return false;
+        if (export.OutputPathError(selection, summary) is { } pathError)
+        {
+            Pages.SelectedItem = OutputTab;
+            ShowStatus(pathError);
+            return false;
+        }
+        return true;
     }
 
     internal string? CheckVideo(bool saveAs)
@@ -183,7 +191,7 @@ public sealed partial class AdvancedSaveWindow : Window
         _outputs = null;
         _streams = null;
         _range = null;
-        OutputPage.SetSource(Draft, source?.File);
+        OutputPage.SetSource(Draft, source);
         InvalidatePreview();
         UpdateVideo();
     }

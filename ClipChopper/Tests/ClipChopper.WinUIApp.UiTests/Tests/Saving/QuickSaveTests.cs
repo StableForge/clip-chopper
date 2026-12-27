@@ -287,6 +287,70 @@ public sealed class QuickSaveTests
     }
 
     [UiFact]
+    public void AdvancedSaveChecksTheExtensionBeforeAcceptingALongName()
+    {
+        // Arrange.
+        using var settings = new TestSettingsFolder();
+        using var clip = new TestClipFixture();
+        using var app = clip.OpenInAppWithSettings(settings.Path);
+        var draft = app.OpenAdvancedSave();
+        draft.SelectTab("Output");
+        var stem = new string('x', 252);
+
+        // Act & Assert.
+        draft.SelectVideoValue("TrimStem", stem);
+        draft.Capture("long-name");
+        Assert.False(draft.HasControl("SaveOnce"));
+        Assert.False(draft.CanPreview);
+        Assert.Contains("255", draft.WaitForText("TrimNameError"));
+        Assert.Equal(stem, draft.SelectedVideoValue("TrimStem"));
+
+        draft.SelectVideoValue("TrimStem", stem[..^1]);
+        Assert.True(draft.HasControl("SaveOnce"));
+        draft.SelectVideoValue("FileTypes", "WebM");
+        Assert.False(draft.HasControl("SaveOnce"));
+        draft.SelectVideoValue("FileTypes", "MP4");
+        Assert.True(draft.CanPreview);
+        const string corrected = "Shorter";
+        draft.SelectVideoValue("TrimStem", corrected);
+        draft.Save();
+        WaitForSave(app, Path.Combine(Path.GetDirectoryName(clip.ClipPath)!, corrected + ".mp4"));
+    }
+
+    [UiFact]
+    public void AdvancedSaveKeepsTheEditedNameWhenTheFolderDisappears()
+    {
+        // Arrange.
+        using var settings = new TestSettingsFolder();
+        using var folder = new TestSettingsFolder();
+        using var clip = new TestClipFixture();
+        var profile = new { UserSettings = new { Saving = new { OutputFolder = folder.Path } } };
+        File.WriteAllText(settings.FilePath, JsonSerializer.Serialize(profile));
+        using var app = clip.OpenInAppWithSettings(settings.Path);
+        var draft = app.OpenAdvancedSave();
+        draft.SelectTab("Output");
+        const string stem = "My edited name";
+        draft.SelectVideoValue("TrimStem", stem);
+        draft.SelectTab("Preview");
+        Assert.Equal(folder.Path, draft.WaitForText("PreviewFolder"));
+        Directory.Delete(folder.Path);
+
+        // Act & Assert.
+        draft.TrySave();
+        Assert.Contains(folder.Path, draft.WaitForText("SaveStatus"));
+        Assert.True(draft.ShowsSaveStatus);
+        Assert.Equal(stem, draft.SelectedVideoValue("TrimStem"));
+        Assert.False(Directory.Exists(folder.Path));
+
+        draft.SelectFolder("Source folder / Clips");
+        Assert.False(draft.ShowsSaveStatus);
+        var clips = Path.Combine(Path.GetDirectoryName(clip.ClipPath)!, "Clips");
+        Assert.False(Directory.Exists(clips));
+        draft.Save();
+        WaitForSave(app, Path.Combine(clips, stem + ".mp4"));
+    }
+
+    [UiFact]
     public void InvalidDestinationNeedsAnExplicitRepair()
     {
         using var settings = new TestSettingsFolder();

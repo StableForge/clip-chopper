@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using ClipChopper.Configuration;
 using ClipChopper.Domain;
 using ClipChopper.Domain.Media;
 using ClipChopper.Domain.Output;
 using ClipChopper.Domain.Selection;
+using ClipChopper.Editing;
 using ClipChopper.Editing.Planning;
 using ClipChopper.Editing.Playback;
 using ClipChopper.WinUIApp.Formatting;
@@ -74,6 +74,7 @@ public sealed partial class AdvancedSaveOutputPage : Page
             if (ShareType.SelectedIndex >= 0)
             {
                 draft.SetShareExtension(VideoExtension.All[ShareType.SelectedIndex]);
+                _shareName.Refresh(draft.Settings);
             }
         };
         SeparateFile.Click += (_, _) => draft.SetShare(new ShareSettings(SeparateFile.IsChecked == true));
@@ -87,6 +88,7 @@ public sealed partial class AdvancedSaveOutputPage : Page
 
             VideoExtension? extension = index > 0 ? VideoExtension.All[index - 1] : null;
             draft.SetOutputExtension(extension);
+            _trimName.Refresh(draft.Settings);
         };
 
         ShowFolders(settings.OutputFolder, recent);
@@ -126,7 +128,7 @@ public sealed partial class AdvancedSaveOutputPage : Page
         };
     }
 
-    internal void SetSource(AdvancedSaveDraft draft, FileInfo? source)
+    internal void SetSource(AdvancedSaveDraft draft, VideoFile? source)
     {
         _trimName.SetSource(draft, source);
         _shareName.SetSource(draft, source);

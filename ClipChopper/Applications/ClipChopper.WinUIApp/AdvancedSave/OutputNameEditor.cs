@@ -1,7 +1,8 @@
 using System;
-using System.IO;
 using ClipChopper.Configuration;
 using ClipChopper.Domain;
+using ClipChopper.Domain.Output;
+using ClipChopper.Editing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -9,7 +10,7 @@ namespace ClipChopper.WinUIApp.AdvancedSave;
 
 internal sealed class OutputNameEditor(TextBox box, Button reset, TextBlock error)
 {
-    private FileInfo? _source;
+    private VideoFile? _source;
     private bool _trim;
     private bool _edited;
     private bool _refreshing;
@@ -32,7 +33,7 @@ internal sealed class OutputNameEditor(TextBox box, Button reset, TextBlock erro
             try
             {
                 SetName(draft, box.Text);
-                ShowError(null);
+                Refresh(draft.Settings);
             }
             catch (ArgumentException invalid)
             {
@@ -42,9 +43,9 @@ internal sealed class OutputNameEditor(TextBox box, Button reset, TextBlock erro
         reset.Click += (_, _) => Reset(draft);
     }
 
-    public void SetSource(AdvancedSaveDraft draft, FileInfo? source)
+    public void SetSource(AdvancedSaveDraft draft, VideoFile? source)
     {
-        if (_source != null && string.Equals(_source.FullName, source?.FullName, StringComparison.OrdinalIgnoreCase))
+        if (_source != null && string.Equals(_source.File.FullName, source?.File.FullName, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -63,6 +64,27 @@ internal sealed class OutputNameEditor(TextBox box, Button reset, TextBlock erro
 
     public void Refresh(AdvancedSaveSettings settings)
     {
+        // A rejected edit leaves the previous name in the draft. Keep its error on a format change.
+        if (_edited && box.Text != (_trim ? settings.TrimName : settings.ShareName)?.Stem)
+        {
+            return;
+        }
+
+        OutputName? name = null;
+        try
+        {
+            if (_source != null)
+            {
+                name = _trim ? settings.ResolveTrimName(_source.File) : settings.ResolveShareName(_source.File);
+                var type = _trim ? settings.OutputExtension ?? _source.Extension : settings.ShareExtension;
+                name.FileName(type, settings.Naming.Suffix);
+            }
+            ShowError(null);
+        }
+        catch (ArgumentException invalid)
+        {
+            ShowError(settings.Naming.ValidationError() == null ? invalid.Message : $"{invalid.Message} Check Settings > Saving.");
+        }
         if (_edited)
         {
             return;
@@ -71,15 +93,7 @@ internal sealed class OutputNameEditor(TextBox box, Button reset, TextBlock erro
         _refreshing = true;
         try
         {
-            box.Text = _source == null ? string.Empty : _trim
-                ? settings.ResolveTrimName(_source).Stem
-                : settings.ResolveShareName(_source).Stem;
-            ShowError(null);
-        }
-        catch (ArgumentException invalid)
-        {
-            box.Text = string.Empty;
-            ShowError(invalid.Message);
+            box.Text = name?.Stem ?? string.Empty;
         }
         finally
         {
@@ -113,7 +127,7 @@ internal sealed class OutputNameEditor(TextBox box, Button reset, TextBlock erro
     private void ShowError(string? message)
     {
         error.Text = message ?? string.Empty;
-        error.Visibility = message == null ? Visibility.Collapsed : Visibility.Visible;
+        error.Visibility = box.IsEnabled && message != null ? Visibility.Visible : Visibility.Collapsed;
         if (HasError != (message != null))
         {
             HasError = message != null;
