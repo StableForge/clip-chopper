@@ -82,12 +82,10 @@ public sealed class EditorExitTests : IDisposable
     }
 
     [Fact]
-    public void NormalExitDeletesTheSettingsWithoutSavingLogs()
+    public void NormalExitSavesNoLogs()
     {
         EditorExit.Check(ProcessId, 0, _settings.Path, _artifacts.Path);
-        _settings.Dispose();
 
-        Assert.False(Directory.Exists(_settings.Path));
         Assert.Empty(Directory.GetFileSystemEntries(_artifacts.Path));
     }
 

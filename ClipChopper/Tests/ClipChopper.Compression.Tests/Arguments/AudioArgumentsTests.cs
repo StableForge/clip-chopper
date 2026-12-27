@@ -68,14 +68,14 @@ public sealed class AudioArgumentsTests
     [Fact]
     public void SilentVideoNeedsNoAudioInput()
     {
-        Assert.Equal("-an", AudioArguments.Build(new AudioSelection(AudioMode.Copy, []), []));
-        Assert.Equal("-an", AudioArguments.Build(new AudioSelection(AudioMode.Mix, []), []));
+        Assert.Equal("-an", AudioArguments.Build(AudioSelection.ForProfile(AudioMode.Copy), []));
+        Assert.Equal("-an", AudioArguments.Build(AudioSelection.ForProfile(AudioMode.Mix), []));
     }
 
     [Fact]
     public void SingleTrackEncodesDirectlyWithoutAMixer()
     {
-        var options = AudioArguments.MixToAac(1);
+        var options = AudioArguments.Build(AudioSelection.ForProfile(AudioMode.Mix), [1]);
 
         Assert.Contains("-map 0:a:0", options);
         Assert.Contains("-c:a aac", options);
@@ -85,7 +85,7 @@ public sealed class AudioArgumentsTests
     [Fact]
     public void MixesEveryTrackAndKeepsAudioUntilTheLongestInputEnds()
     {
-        var options = AudioArguments.MixToAac(3);
+        var options = AudioArguments.Build(AudioSelection.ForProfile(AudioMode.Mix), [1, 2, 5]);
 
         Assert.Contains("[0:a:0][0:a:1][0:a:2]amix=inputs=3:duration=longest", options);
         Assert.Contains("-c:a aac", options);

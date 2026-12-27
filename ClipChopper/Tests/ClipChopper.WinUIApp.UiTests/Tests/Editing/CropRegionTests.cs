@@ -42,5 +42,6 @@ public sealed class CropRegionTests
     public void InvalidCoordinatesCannotProduceAFilterArea(double coordinate)
     {
         Assert.False(new CropRegion(32, 32, coordinate, 0, false).HasPixels);
+        Assert.False(new CropRegion(32, 32, 0, coordinate, false).HasPixels);
     }
 }

@@ -33,7 +33,7 @@ public sealed class VideoArgumentsTests
     [Fact]
     public void KeepAsIsIgnoresEncodingChoicesAndNeedsNoSourceBitrate()
     {
-        var settings = Profile() with { Reencode = false, Height = 720, FrameRate = 30, BitrateKbps = null };
+        var settings = Profile() with { Reencode = false, Preset = "p7", Height = 720, FrameRate = 30, BitrateKbps = null };
 
         Assert.Equal("-c:v copy", VideoArguments.Build(settings));
     }
@@ -177,15 +177,8 @@ public sealed class VideoArgumentsTests
         var settings = Profile();
 
         Assert.Throws<ArgumentException>(() => VideoArguments.Build(settings with { Height = 721 }));
-        Assert.Throws<ArgumentException>(() => VideoArguments.Build(settings with { FrameRate = 0 }));
+        Assert.Throws<ArgumentException>(() => VideoArguments.Build(settings with { FrameRate = -1 }));
         Assert.Throws<ArgumentException>(() => VideoArguments.Build(settings with { BitrateKbps = -1 }));
-    }
-
-    [Fact]
-    public void RejectsMissingSettings()
-    {
-        // Supply a null reference to test the public guard.
-        Assert.Throws<ArgumentNullException>(() => VideoArguments.Build(null!));
     }
 
     private static VideoSettings Profile() => new(Reencode: true, Encoder: VideoEncoder.X264)

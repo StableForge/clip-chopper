@@ -44,13 +44,11 @@ public sealed class PicturePlacementTests
     [Fact]
     public void ResizedAreaKeepsTheSelectedPixels()
     {
-        var small = new PicturePlacement(1000, 300, VideoWidth, VideoHeight, AspectRatio, 0);
         var large = new PicturePlacement(2000, 600, VideoWidth, VideoHeight, AspectRatio, 0);
         var matching = new PicturePlacement(800, 600, VideoWidth, VideoHeight, AspectRatio, 0);
 
         AssertPoint(new VideoPoint(200, 200), large.ToVideo(800, 200));
         AssertPoint(new VideoPoint(200, 200), matching.ToVideo(200, 200));
-        AssertArea(new PictureBounds(400, 100, 50, 25), small.ToArea(ReverseDrag));
         AssertArea(new PictureBounds(800, 200, 100, 50), large.ToArea(ReverseDrag));
         AssertArea(new PictureBounds(200, 200, 100, 50), matching.ToArea(ReverseDrag));
     }

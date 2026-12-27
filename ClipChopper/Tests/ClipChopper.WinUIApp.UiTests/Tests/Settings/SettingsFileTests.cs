@@ -91,15 +91,6 @@ public sealed class SettingsFileTests : IDisposable
     }
 
     [Fact]
-    public void DamagedUserFileRestoresTheEmbeddedVideoProfile()
-    {
-        var defaults = _file.LoadAsUser().VideoSettings;
-        File.WriteAllText(_folder.FilePath, "{");
-
-        Assert.Equal(defaults, _file.LoadAsUser().VideoSettings);
-    }
-
-    [Fact]
     public void IncompatibleFamilyPresetsCannotReachTheEncoder()
     {
         var defaults = _file.LoadAsUser();
@@ -390,8 +381,11 @@ public sealed class SettingsFileTests : IDisposable
     [InlineData("""{"UserSettings":{"Saving":{"OutputExtension":".mov","outputExtension":".webm"}}}""")]
     public void KeepsAnInvalidFileIntact(string json)
     {
+        var defaults = _file.LoadAsUser().VideoSettings;
         File.WriteAllText(_folder.FilePath, json);
-        Assert.Null(_file.LoadAsUser().UserSettings.Saving.OutputExtension);
+        var loaded = _file.LoadAsUser();
+        Assert.Equal(defaults, loaded.VideoSettings);
+        Assert.Null(loaded.UserSettings.Saving.OutputExtension);
         Assert.False(SaveOutput(VideoExtension.Mkv, null));
         Assert.Equal(json, File.ReadAllText(_folder.FilePath));
     }
