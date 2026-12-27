@@ -36,7 +36,7 @@ internal static class ExportPublication
         return SaveAsync(settings, picked, progress);
     }
 
-    private static AdvancedSaveSettings Defaults()
+    internal static AdvancedSaveSettings Defaults()
     {
         var file = new SettingsFile(null);
         return new AdvancedSavePreferences(file.LoadAsUser(), file).Settings;
@@ -45,13 +45,24 @@ internal static class ExportPublication
     private static async Task<ExportResult> SaveAsync(AdvancedSaveSettings settings, PickedFile? picked, IProgress<ExportProgress>? progress)
     {
         using var clip = new TestClipFixture(twoAudioTracks: false, extension: settings.Video.Reencode ? ".mkv" : ".mp4");
-        var source = VideoFile.FromFile(new FileInfo(clip.ClipPath)) ?? throw new InvalidOperationException("Missing test video.");
+        var range = new EncodingRange(TimeSpan.FromMilliseconds(StartMs), TimeSpan.FromMilliseconds(EndMs), TimeSpan.FromSeconds(10));
+        return await SaveAsync(clip.ClipPath, settings, range, new ClipStreams([0], [1], [], []), picked, progress);
+    }
+
+    internal static async Task<ExportResult> SaveAsync(
+        string recording,
+        AdvancedSaveSettings settings,
+        EncodingRange range,
+        ClipStreams streams,
+        PickedFile? picked,
+        IProgress<ExportProgress>? progress = null
+    )
+    {
+        var source = VideoFile.FromFile(new FileInfo(recording)) ?? throw new InvalidOperationException("Missing test video.");
         using var encoders = new EncoderCheck(TestPaths.FFmpegDirectory, settings.Video.Reencode ? [settings.Video.Encoder.Name] : []);
         await RunSafety.WaitForEncodersAsync(encoders);
         using var log = new OperationLog(settingsDirectory: null);
         var export = new ClipExport(source, settings, false, encoders, log);
-        var range = new EncodingRange(TimeSpan.FromMilliseconds(StartMs), TimeSpan.FromMilliseconds(EndMs), TimeSpan.FromSeconds(10));
-        var streams = new ClipStreams([0], [1], [], []);
         var previous = GlobalFFOptions.Current;
         GlobalFFOptions.Configure(new FFOptions { BinaryFolder = TestPaths.FFmpegDirectory });
         try

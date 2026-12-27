@@ -26,12 +26,10 @@ internal sealed class ShareEncoder
         if (_sizeEncoder == null)
         {
             using var output = await _fileEncoder.EncodeAsync(cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            return new PublishedShare(output.Publish(), null);
+            return new PublishedShare(await output.PublishAsync(cancellationToken), null);
         }
 
         using var encoded = await _sizeEncoder.EncodeAsync(cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        return new PublishedShare(encoded.File.Publish(), encoded.Size);
+        return new PublishedShare(await encoded.File.PublishAsync(cancellationToken), encoded.Size);
     }
 }

@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using ClipChopper.Editing.Encoding;
 using Microsoft.Win32.SafeHandles;
 
 namespace ClipChopper.Editing.Publication;
@@ -42,8 +45,8 @@ internal sealed class PendingOutput : IDisposable
 
     public long ProtectContents()
     {
-        // Keep the measured bytes stable until publication, even while a later pass runs.
-        _retained = File.OpenHandle(TemporaryPath, share: FileShare.Read | FileShare.Delete);
+        // Keep the bytes we measure or decode stable until publication.
+        _retained ??= File.OpenHandle(TemporaryPath, share: FileShare.Read | FileShare.Delete);
         if (FileId.Read(_retained) != _reservation)
         {
             throw new IOException("Another file replaced the temporary export.");
@@ -63,13 +66,21 @@ internal sealed class PendingOutput : IDisposable
         }
     }
 
-    public string Publish()
+    public async Task<string> PublishAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_file.Selection?.ReplacesFile == true)
+        {
+            ProtectContents();
+            await PictureCheck.RequireFrameAsync(TemporaryPath, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         VerifyIdentity();
         // Only a path confirmed in the picker can replace an existing file.
         if (_file.Selection != null)
         {
-            _file.Selection.Publish(TemporaryPath);
+            _file.Selection.Publish(TemporaryPath, _file.Recording);
             _published = true;
             return _file.FullPath;
         }
