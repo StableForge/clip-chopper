@@ -185,6 +185,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
         Config config = new Config();
         config.Playback.AutoPlay = false;
+        config.Playback.UICurTime = UIRefreshType.PerUIRefreshInterval;
         config.Video.AllowProfileMismatch = true;
         Player = new Player(config);
         Player.Audio.Volume = startup.Playback.StartupVolume(_editor.Settings.StartupVolume);
@@ -228,6 +229,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         Closed += (_, _) =>
         {
             _closing = true;
+            // A final activation can restart the generated bindings after StartClosing.
+            Bindings.StopTracking();
             Player.OpenCompleted -= Player_OpenCompleted;
             Player.PropertyChanged -= Player_PropertyChanged;
             _updates.Changed -= ShowUpdateNotice;
@@ -404,11 +407,10 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Player_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        PlayButton.Content = e.PropertyName switch
+        if (!_closing && e.PropertyName == nameof(Player.Status))
         {
-            nameof(Player.Status) => Player.Status == Status.Paused ? iconPlay : iconPause,
-            _ => PlayButton.Content
-        };
+            PlayButton.Content = Player.Status == Status.Paused ? iconPlay : iconPause;
+        }
     }
 
     private void RestoreWindow(WindowSettings? saved)
@@ -963,6 +965,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     private void StartClosing()
     {
         _closing = true;
+        Bindings.StopTracking();
+        SeekSlider.ClearValue(Slider.ValueProperty);
         if (_placement != null)
         {
             _settingsFile.TrySaveWindow(_placement);

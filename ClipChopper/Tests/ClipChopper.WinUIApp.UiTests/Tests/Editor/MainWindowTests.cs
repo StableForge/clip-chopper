@@ -3,6 +3,7 @@ using ClipChopper.Configuration;
 using ClipChopper.WinUIApp.UiTests.Driver;
 using ClipChopper.WinUIApp.UiTests.Infrastructure;
 using ClipChopper.WinUIApp.UiTests.Tests.Cases;
+using FlaUI.Core.Tools;
 using Xunit;
 using static ClipChopper.WinUIApp.UiTests.Infrastructure.TestClipFixture;
 
@@ -89,6 +90,33 @@ public sealed class MainWindowTests
         app.Page.WaitUntilOpened(UiTiming.Timeout);
         Assert.False(app.HasExited);
         Assert.NotNull(app.Page.ReadRange());
+    }
+
+    [UiFact]
+    public void PlaybackClockAndSliderShowThePositionUsedForTheStartMark()
+    {
+        // Arrange.
+        using var app = _clip.OpenInApp();
+        var page = app.Page;
+        var slider = page.SeekSlider.Patterns.RangeValue.Pattern;
+        var mark = page.StartFragmentButton.Patterns.Invoke.Pattern;
+
+        // Act.
+        page.PlayButton.Patterns.Invoke.Pattern.Invoke();
+        Retry.WhileFalse(() => slider.Value.Value >= 250, UiTiming.Timeout, UiTiming.PollInterval, throwOnTimeout: true);
+        var shown = page.ReadPosition();
+        var position = slider.Value.Value;
+        mark.Invoke();
+        Retry.WhileFalse(() => page.ReadRange()?.StartMs > 0, UiTiming.Timeout, UiTiming.PollInterval, throwOnTimeout: true);
+
+        // Assert.
+        Assert.NotNull(shown);
+        Assert.InRange(position, 250, 999);
+        var range = page.ReadRange();
+        Assert.NotNull(range);
+        const int tolerance = MainWindowPage.FrameToleranceMs * 3;
+        Assert.InRange(Math.Abs(range.StartMs - shown.Value.TotalMilliseconds), 0, tolerance);
+        Assert.InRange(Math.Abs(range.StartMs - position), 0, tolerance);
     }
 
     [UiFact]

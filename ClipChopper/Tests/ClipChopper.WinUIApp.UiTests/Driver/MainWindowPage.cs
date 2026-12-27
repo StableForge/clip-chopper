@@ -43,6 +43,8 @@ public sealed class MainWindowPage
 
     public AutomationElement OpenFolderButton => FindByName("Open Folder", ControlType.Button);
 
+    public AutomationElement RefreshButton => FindByName("Refresh", ControlType.Button);
+
     public AutomationElement SortButton => FindByName("Sort", ControlType.Button);
 
     public AutomationElement MoreButton => Find("MoreButton");
@@ -108,7 +110,7 @@ public sealed class MainWindowPage
         }
     }
 
-    private TimeSpan? ReadPosition()
+    internal TimeSpan? ReadPosition()
     {
         var text = CurrentTimeText.Name;
         var fields = text.Split(':');
