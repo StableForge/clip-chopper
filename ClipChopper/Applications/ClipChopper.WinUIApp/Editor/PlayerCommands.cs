@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ClipChopper.Editing.Playback;
+using FlyleafLib.MediaFramework.MediaFrame;
 using FlyleafLib.MediaPlayer;
 
 namespace ClipChopper.WinUIApp.Editor;
@@ -232,9 +233,7 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
         // A nominal frame rate cannot tell us where the previous pictures start.
         for (; steps < 0 && player.CurTime > 0 && !batch.Cancelled && IsCurrent(version); steps++)
         {
-            player.ShowFramePrev();
-            // Flyleaf leaves playback in reverse after ShowFramePrev.
-            player.ReversePlayback = false;
+            ShowPreviousFrame(batch, version);
         }
 
         // A step pauses playback even when the slider replaces its destination.
@@ -242,6 +241,83 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
         {
             player.Pause();
         }
+    }
+
+    private void ShowPreviousFrame(FrameSteps batch, int version)
+    {
+        var start = player.CurTime;
+        player.ShowFramePrev();
+        // Flyleaf leaves playback in reverse after ShowFramePrev.
+        player.ReversePlayback = false;
+
+        bool Active() => !batch.Cancelled && IsCurrent(version);
+        if (!Active())
+        {
+            return;
+        }
+
+        // Two pictures can share one nominal frame number. Decode up to the original time.
+        var decoder = player.VideoDecoder;
+        var previous = player.CurTime;
+        if (previous >= start)
+        {
+            // Flyleaf can return the same picture for an empty slot. Never seek before
+            // the first known key frame, where the decoder can retry indefinitely.
+            var keyFrame = decoder.StartTime;
+            if (keyFrame == long.MinValue || keyFrame >= start)
+            {
+                return;
+            }
+
+            var first = decoder.GetFrameNumber(keyFrame);
+            var last = decoder.GetFrameNumber(start);
+            // Try the adjacent slot, then scan from the known key frame even for a long gap.
+            for (var number = Math.Max(first, last - 2); Active(); number = first)
+            {
+                var found = TakeTime(decoder.GetFrame(number));
+                if (found is { } time && time < start)
+                {
+                    previous = time;
+                    break;
+                }
+                if (number == first)
+                {
+                    return;
+                }
+            }
+        }
+
+        // Start again from the known earlier picture. The target can share a frame
+        // number with a later key frame, so seeking to its number may overshoot.
+        var anchor = decoder.GetFrameNumber(previous);
+        if (anchor == decoder.GetFrameNumber(start) && decoder.StartTime != long.MinValue)
+        {
+            // Leave room for a forward step to reset Flyleaf after going backwards.
+            anchor = Math.Max(decoder.GetFrameNumber(decoder.StartTime), anchor - 2);
+        }
+        while (Active() && TakeTime(decoder.GetFrameNext2()) is { } next && next < start && next > previous)
+        {
+            previous = next;
+        }
+        if (!Active())
+        {
+            return;
+        }
+
+        // Restore the decoder position so Play continues at the following picture.
+        player.ShowFrame(anchor);
+        for (var shown = -1L; Active() && shown < player.CurTime && player.CurTime < previous;)
+        {
+            shown = player.CurTime;
+            player.ShowFrameNext();
+        }
+    }
+
+    private static long? TakeTime(VideoFrame? frame)
+    {
+        var time = frame?.Timestamp;
+        frame?.Dispose();
+        return time;
     }
 
     private void Run(Action command) => Enqueue(version => RunOnWorkerAsync(version, command));
