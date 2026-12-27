@@ -9,14 +9,18 @@ internal sealed record PlannedFile(string FullPath, VideoExtension Extension, st
 {
     private NumberedName? Numbering { get; init; }
     private int FirstIndex { get; init; }
+    public PickedFileSnapshot? Recording { get; private init; }
     public bool UsedCreationTime => Numbering?.Name.UsedCreationTime == true;
 
     public string Candidate(int offset) => Numbering is { } numbering
         ? numbering.PathAt(FirstIndex + offset)
         : throw new InvalidOperationException("A picked file has no alternate name.");
 
-    public static PlannedFile Picked(PickedFile file, VideoExtension extension, string token) =>
-        new(file.Path, extension, Path.Combine(Path.GetDirectoryName(file.Path)!, token + extension.Suffix), file);
+    public static PlannedFile Picked(PickedFile file, VideoExtension extension, string token, PickedFileSnapshot? recording) =>
+        new(file.Path, extension, Path.Combine(Path.GetDirectoryName(file.Path)!, token + extension.Suffix), file)
+        {
+            Recording = recording,
+        };
 
     public static PlannedFile Automatic(string folder, OutputName name, VideoExtension extension,
         DuplicateSuffix suffix, string token, string? other)

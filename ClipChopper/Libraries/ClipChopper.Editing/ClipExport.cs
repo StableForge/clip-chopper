@@ -163,6 +163,10 @@ public sealed class ClipExport
 
             var plan = await PlanAsync(request, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
+            if (pickedFile?.ReplacesFile == true)
+            {
+                await PictureCheck.RequireMarkedFrameAsync(plan, cancellationToken);
+            }
             var main = plan.Share;
             if (request.Trim is { } trimFile)
             {
@@ -177,8 +181,7 @@ public sealed class ClipExport
                     request.Crop,
                     cancellationToken
                 );
-                cancellationToken.ThrowIfCancellationRequested();
-                trim = output.Publish();
+                trim = await output.PublishAsync(cancellationToken);
                 await RecordHistoryAsync(request, trim, share: false);
                 _log.Succeeded(stage, save);
             }

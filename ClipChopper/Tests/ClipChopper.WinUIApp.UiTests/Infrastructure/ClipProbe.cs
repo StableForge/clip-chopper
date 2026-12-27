@@ -130,6 +130,19 @@ internal static class ClipProbe
         return double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
     }
 
+    internal static long VideoPacketPosition(string path, int index)
+    {
+        using var media = Probe(path, "-select_streams", "v:0", "-show_entries", "packet=pos");
+        return long.Parse(media.RootElement.GetProperty("packets")[index].GetProperty("pos").GetString()!, CultureInfo.InvariantCulture);
+    }
+
+    internal static int DecodedFrames(string path, int track)
+    {
+        using var media = Probe(path, "-select_streams", $"v:{track}", "-count_frames", "-show_entries", "stream=nb_read_frames");
+        var frames = media.RootElement.GetProperty("streams")[0].GetProperty("nb_read_frames");
+        return int.Parse(frames.GetString()!, CultureInfo.InvariantCulture);
+    }
+
     internal static JsonDocument Probe(string path)
     {
         return Probe(

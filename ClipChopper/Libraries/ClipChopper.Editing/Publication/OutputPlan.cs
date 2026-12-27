@@ -54,14 +54,10 @@ internal sealed record OutputPlan(PlannedFile First, VideoFile Source, string Fo
         {
             var extension = VideoExtension.FromSuffix(Path.GetExtension(selection.Path))
                 ?? throw new InvalidOperationException("Choose a supported video file type.");
-            if (selection.IsSource(source.File.FullName))
-            {
-                throw new InvalidOperationException("Choose a different file from the source recording.");
-            }
-
+            var recording = selection.CaptureSource(source.File.FullName);
             var pickedName = new OutputName(Path.GetFileNameWithoutExtension(selection.Path), false);
             pickedName.FileName(extension, naming.Suffix);
-            first = PlannedFile.Picked(selection, extension, firstToken);
+            first = PlannedFile.Picked(selection, extension, firstToken, recording);
         }
 
         return new OutputPlan(first, source, folder, secondToken) { FolderToCreate = folderToCreate };

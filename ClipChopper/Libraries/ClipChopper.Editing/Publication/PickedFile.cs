@@ -19,12 +19,28 @@ public sealed class PickedFile
 
     public string Path { get; }
 
-    internal bool IsSource(string source) =>
-        string.Equals(source, System.IO.Path.GetFullPath(Path), StringComparison.OrdinalIgnoreCase) ||
-        (_confirmed != null && _confirmed.Id == Inspect(source).Id);
+    internal bool ReplacesFile => _confirmed != null;
 
-    internal void Publish(string temporaryPath)
+    internal PickedFileSnapshot? CaptureSource(string source)
     {
+        var recording = ReplacesFile ? Inspect(source) : null;
+        if (string.Equals(source, System.IO.Path.GetFullPath(Path), StringComparison.OrdinalIgnoreCase) ||
+            (recording != null && recording.Id == _confirmed?.Id))
+        {
+            throw new InvalidOperationException("Choose a different file from the source recording.");
+        }
+
+        return recording;
+    }
+
+    internal void Publish(string temporaryPath, PickedFileSnapshot? recording)
+    {
+        // The frame check and the export open the recording separately. Let a recorder keep writing.
+        if (recording != null && recording != Inspect(recording.Path))
+        {
+            throw new IOException("The recording changed during export. Save to a new file or wait until recording stops.");
+        }
+
         if (_confirmed != null && _confirmed != Inspect(Path))
         {
             throw new IOException("The selected file changed. Choose a destination again.");
@@ -36,6 +52,6 @@ public sealed class PickedFile
     private static PickedFileSnapshot Inspect(string path)
     {
         using var handle = File.OpenHandle(path, share: FileShare.ReadWrite | FileShare.Delete);
-        return new PickedFileSnapshot(FileId.Read(handle), RandomAccess.GetLength(handle), File.GetLastWriteTimeUtc(handle));
+        return new PickedFileSnapshot(path, FileId.Read(handle), RandomAccess.GetLength(handle), File.GetLastWriteTimeUtc(handle));
     }
 }
