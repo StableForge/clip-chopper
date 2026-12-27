@@ -16,7 +16,8 @@ Start `ClipChopper.exe` in `ClipChopper/artifacts/bin/ClipChopper.WinUIApp/relea
 ## FFmpeg
 
 The build downloads the shared FFmpeg archive. The [download script](../ClipChopper/Scripts/Get-FFmpeg.ps1) checks its SHA-256 against [Directory.Build.props](../ClipChopper/Directory.Build.props).
-To download it again, run this command.
+Use a dedicated folder. The script replaces only known FFmpeg programs and libraries in a folder with `ffmpeg-version.txt`.
+If it finds other `.exe` or `.dll` files, it stops before the download. To download FFmpeg again, run this command.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ClipChopper/Scripts/Get-FFmpeg.ps1 -Destination ClipChopper/Applications/ClipChopper.WinUIApp/FFmpeg -Force
