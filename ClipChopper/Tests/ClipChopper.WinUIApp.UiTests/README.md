@@ -77,6 +77,17 @@ If an editor with isolated settings exits with a nonzero code, look in `ClipChop
 The [exit check](Infrastructure/EditorExit.cs) copies each available `crash.log` and `logs/operations.log` before cleanup.
 Keep these files local. Crash reports can contain personal paths.
 
+## Test video presets with the keyboard
+
+1. In Advanced Save, select Video and Re-encode. Tab through height, frame rate and bitrate.
+   Each field must take one Tab stop. A screen reader must announce its label and unit.
+2. Press Alt+Down, use the arrow keys to select a preset and press Enter. Check the FFmpeg options.
+3. Type `901` for height. Before you leave the field, check that the error appears and Save is unavailable.
+   Press Tab, switch to Audio and return. The field must still show `901`.
+4. Type `900` and save as default without pressing Enter in the field. Reopen Advanced Save and check the height.
+5. Select `720`. Type `72` one digit at a time and press Tab. Check that the field and FFmpeg options still show `72`.
+   Save as default, reopen the window and move focus through the field without editing it. Repeat with the list open.
+
 ## Test More with the keyboard
 
 The [hidden test](Tests/Settings/SettingsWindowTests.cs) sends activation notifications and uses UI Automation.

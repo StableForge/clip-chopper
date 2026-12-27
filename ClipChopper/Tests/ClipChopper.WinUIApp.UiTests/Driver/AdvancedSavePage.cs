@@ -178,17 +178,21 @@ public sealed class AdvancedSavePage
 
     public bool HasSaveMessage => Window.FindFirstDescendant(f => f.ByAutomationId("SaveStatus")) is { IsOffscreen: false };
 
-    public void OpenSuggestions(string id) => VideoControl(id + "Choices").Patterns.Invoke.Pattern.Invoke();
-
     public void SelectVideoValue(string automationId, string value)
     {
-        var box = VideoControl(automationId);
+        var box = VideoEditor(automationId);
         if (box.ControlType == ControlType.Edit)
         {
             box.Patterns.Value.Pattern.SetValue(value);
             return;
         }
 
+        SelectPreset(automationId, value);
+    }
+
+    public void SelectPreset(string automationId, string value)
+    {
+        var box = VideoControl(automationId);
         box.Patterns.ExpandCollapse.Pattern.Expand();
         var item = Retry.WhileNull(
             () => box.FindFirstDescendant(factory => factory.ByName(value).And(factory.ByControlType(ControlType.ListItem))),
@@ -201,10 +205,17 @@ public sealed class AdvancedSavePage
 
     public string SelectedVideoValue(string automationId)
     {
-        var box = VideoControl(automationId);
+        var box = VideoEditor(automationId);
         return box.ControlType == ControlType.Edit
             ? box.Patterns.Value.Pattern.Value.Value
             : box.Patterns.Selection.Pattern.Selection.Value.Single().Name;
+    }
+
+    private AutomationElement VideoEditor(string automationId)
+    {
+        var box = VideoControl(automationId);
+        // WinUI exposes the editable combo's live value through its child edit control.
+        return box.FindFirstChild(factory => factory.ByControlType(ControlType.Edit)) ?? box;
     }
 
     public void ResetTrimName() => VideoControl("ResetTrimName").Patterns.Invoke.Pattern.Invoke();
@@ -233,7 +244,7 @@ public sealed class AdvancedSavePage
 
     public void RecheckEncoders() => VideoControl("RecheckEncoders").Patterns.Invoke.Pattern.Invoke();
 
-    private AutomationElement VideoControl(string automationId)
+    public AutomationElement VideoControl(string automationId)
     {
         return Window.FindFirstDescendant(factory => factory.ByAutomationId(automationId))
             ?? throw new InvalidOperationException($"Missing video control {automationId}.");
