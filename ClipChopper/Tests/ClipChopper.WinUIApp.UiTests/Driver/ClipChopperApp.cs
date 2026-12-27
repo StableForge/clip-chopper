@@ -122,6 +122,35 @@ public sealed class ClipChopperApp : IDisposable
         }
     }
 
+    internal int WaitForDirectoryListWidth()
+    {
+        var condition = _automation.ConditionFactory.ByAutomationId(nameof(MainWindowPage.DirectoryList));
+        int? width = null;
+        var ready = Retry.WhileFalse(
+            () =>
+            {
+                if (_process.HasExited)
+                {
+                    throw new InvalidOperationException($"Editor PID {ProcessId} exited with code 0x{_process.ExitCode:X8} before DirectoryList appeared.");
+                }
+
+                width = Window.FindFirstDescendant(condition)?.BoundingRectangle.Width;
+                return width > 0;
+            },
+            UiTiming.Timeout,
+            UiTiming.PollInterval,
+            throwOnTimeout: false
+        );
+        if (!ready.Result || width == null)
+        {
+            var state = width == null ? "was missing" : $"had width {width}";
+            throw new TimeoutException($"DirectoryList {state} in '{Window.Title}' (PID {ProcessId}, HWND 0x{_windowHandle:X}).");
+        }
+
+        RunSafety.Record($"Editor PID {ProcessId}: DirectoryList width {width}, lookups {ready.Iterations}.");
+        return width.Value;
+    }
+
     public MainWindowPage WaitForEditorAfterSetup()
     {
         var editor = MainWindowFinder.WaitForHandle(_process, _desktop?.Handle, UiTiming.Timeout, UiTiming.PollInterval, _windowHandle);
