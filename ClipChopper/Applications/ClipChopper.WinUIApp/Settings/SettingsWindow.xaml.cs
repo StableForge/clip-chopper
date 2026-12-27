@@ -29,10 +29,7 @@ public sealed partial class SettingsWindow : Window
         _updates = updates;
         InitializeComponent();
         Pages.SelectedItem = GeneralTab;
-        WindowTitleBar.Title = Title;
-        WindowAppearance.MatchCaptionButtons(this, WindowTitleBar);
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(WindowTitleBar);
+        WindowAppearance.SetSecondaryTitleBar(this, WindowTitleBar);
         // A minimized window can report a negative caption inset. WinUI uses it as a grid width on first layout.
         WindowTitleBar.ApplyTemplate();
 

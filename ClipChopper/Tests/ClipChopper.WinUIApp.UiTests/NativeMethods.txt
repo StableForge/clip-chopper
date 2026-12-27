@@ -9,6 +9,8 @@ GetClassName
 GetDpiAwarenessContextForProcess
 GetDpiForWindow
 GetForegroundWindow
+GetGuiResources
+GET_GUI_RESOURCES_FLAGS
 GetTokenInformation
 GetUserObjectInformation
 GetWindow

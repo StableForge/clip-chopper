@@ -35,10 +35,7 @@ public sealed partial class AdvancedSaveWindow : Window
     {
         Draft = preferences.CreateDraft();
         InitializeComponent();
-        WindowTitleBar.Title = Title;
-        WindowAppearance.MatchCaptionButtons(this, WindowTitleBar);
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(WindowTitleBar);
+        WindowAppearance.SetSecondaryTitleBar(this, WindowTitleBar);
         AudioPage.SetTracks(Draft, audioTracks);
         VideoPage.SetProfile(Draft);
         VideoPage.ShowEncoders(encoders);

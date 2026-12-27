@@ -45,6 +45,24 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
         }
     }
 
+    public static void SetSecondaryTitleBar(Window window, TitleBar header)
+    {
+        header.Title = window.Title;
+        MatchCaptionButtons(window, header);
+        window.ExtendsContentIntoTitleBar = true;
+        window.SetTitleBar(header);
+
+        // Reset the custom title bar on close to release its GDI objects.
+        var titleBar = window.AppWindow.TitleBar;
+        window.Closed += OnClosed;
+
+        void OnClosed(object sender, WindowEventArgs args)
+        {
+            window.Closed -= OnClosed;
+            titleBar.ResetToDefault();
+        }
+    }
+
     public static void MatchCaptionButtons(Window window, TitleBar header)
     {
         // Windows can use the desktop color for inactive captions even with an explicit app theme.
