@@ -110,7 +110,7 @@ public sealed class MainWindowPage
         }
     }
 
-    private TimeSpan? ReadPosition()
+    internal TimeSpan? ReadPosition()
     {
         var text = CurrentTimeText.Name;
         var fields = text.Split(':');
