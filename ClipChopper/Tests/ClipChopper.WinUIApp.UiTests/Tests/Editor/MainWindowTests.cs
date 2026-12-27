@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Text.Json;
 using ClipChopper.Configuration;
 using ClipChopper.WinUIApp.UiTests.Driver;
 using ClipChopper.WinUIApp.UiTests.Infrastructure;
 using ClipChopper.WinUIApp.UiTests.Tests.Cases;
+using FlaUI.Core.Tools;
 using Xunit;
 using static ClipChopper.WinUIApp.UiTests.Infrastructure.TestClipFixture;
 
@@ -49,6 +51,121 @@ public sealed class MainWindowTests
         using var saved = JsonDocument.Parse(File.ReadAllText(settings.FilePath));
         var files = saved.RootElement.GetProperty(nameof(UserSettings)).GetProperty(nameof(UserSettings.Files));
         Assert.Equal(settings.Path, files.GetProperty(nameof(FilesSettings.PreviousPath)).GetString());
+    }
+
+    [UiFact]
+    public void StartsWhenThePreviousFolderCannotBeListed()
+    {
+        using var settings = new TestSettingsFolder();
+        using var folder = new UnreadableFolder();
+        Assert.True(Directory.Exists(folder.Path));
+        Assert.Throws<UnauthorizedAccessException>(() => Directory.GetFiles(folder.Path));
+        Assert.True(new SettingsFile(settings.Path).TrySavePreviousPath(folder.Path));
+
+        using var app = _clip.OpenInAppWithSettings(settings.Path, openClip: false);
+
+        app.Page.WaitForFileOrder();
+        Assert.True(app.CloseMainWindow());
+    }
+
+    [UiFact]
+    public void SelectingAStaleEntryClearsTheListAfterTheFolderIsRenamed()
+    {
+        using var settings = new TestSettingsFolder();
+        const string clip = "clip.mp4";
+        var folder = CreateFolderWithClip(settings, clip);
+        using var app = _clip.OpenInAppWithSettings(settings.Path, openClip: false);
+        app.Page.WaitForFileOrder(clip);
+        folder.MoveTo(Path.Combine(settings.Path, "renamed"));
+
+        app.Page.SelectFile(clip);
+        app.Page.DismissMissingFileMessage();
+
+        app.Page.WaitForFileOrder();
+        Assert.True(app.CloseMainWindow());
+    }
+
+    [UiFact]
+    public void RefreshClearsTheListAfterTheFolderIsRenamed()
+    {
+        using var settings = new TestSettingsFolder();
+        const string clip = "clip.mp4";
+        var folder = CreateFolderWithClip(settings, clip);
+        var original = folder.FullName;
+        using var app = _clip.OpenInAppWithSettings(settings.Path, openClip: false);
+        app.Page.WaitForFileOrder(clip);
+
+        folder.MoveTo(Path.Combine(settings.Path, "renamed"));
+        app.Page.RefreshButton.Patterns.Invoke.Pattern.Invoke();
+
+        app.Page.WaitForFileOrder();
+        folder.MoveTo(original);
+        app.Page.RefreshButton.Patterns.Invoke.Pattern.Invoke();
+        app.Page.WaitForFileOrder(clip);
+    }
+
+    [UiTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReopensTheOnlyFileAfterTheRecordingFinishes(bool refresh)
+    {
+        const string name = "capture.mp4";
+        using var settings = new TestSettingsFolder();
+        using var media = new TestSettingsFolder();
+        var recording = Path.Combine(media.Path, name);
+        var data = File.ReadAllBytes(_clip.ClipPath);
+        File.WriteAllBytes(recording, data[..(data.Length / 2)]);
+        var options = new AppLaunchOptions { OpenFile = recording };
+        using var app = _clip.OpenInAppWithSettings(settings.Path, openClip: false, options: options);
+        var log = Path.Combine(settings.Path, "logs", "operations.log");
+        Retry.WhileFalse(
+            () => File.Exists(log) && File.ReadAllText(log).Contains("FileOpen failed reason=Player"),
+            UiTiming.Timeout,
+            UiTiming.PollInterval,
+            throwOnTimeout: true
+        );
+        Assert.False(app.Page.PlayButton.IsEnabled);
+
+        File.WriteAllBytes(recording, data);
+        if (refresh)
+        {
+            app.Page.RefreshButton.Patterns.Invoke.Pattern.Invoke();
+        }
+        else
+        {
+            app.Page.SelectFile(name);
+        }
+
+        app.Page.WaitUntilOpened(UiTiming.Timeout);
+        var state = app.Page.ReadState();
+        Assert.Equal(name, state.SelectedFileName);
+        Assert.Equal("00:10.000", state.Duration);
+    }
+
+    [UiFact]
+    public void BrowsingAnotherFolderKeepsMarksWhenTheSourceFolderIsUnavailable()
+    {
+        using var settings = new TestSettingsFolder();
+        using var other = new TestSettingsFolder();
+        const string otherFile = "other.mp4";
+        File.WriteAllBytes(Path.Combine(other.Path, otherFile), [1]);
+        var link = Path.Combine(settings.Path, "videos");
+        var target = Path.GetDirectoryName(_clip.ClipPath)!;
+        var command = new ProcessStartInfo("cmd.exe") { ArgumentList = { "/c", "mklink", "/J", link, target } };
+        var result = MediaTool.Run(command, "folder link", UiTiming.Timeout);
+        Assert.True(result.ExitCode == 0, result.Error);
+        var options = new AppLaunchOptions { OpenFile = Path.Combine(link, _clip.FileName) };
+        using var app = _clip.OpenInAppWithSettings(settings.Path, openClip: false, options: options);
+        app.Page.WaitUntilOpened(UiTiming.Timeout);
+        app.Page.MarkRange(StartMs, EndMs);
+        var marked = app.Page.ReadRange();
+        Assert.NotNull(marked);
+
+        Directory.Delete(link);
+        app.OpenPicker(PickerButton.OpenFolder).SelectFolder(other.Path);
+        app.Page.WaitForFileOrder(otherFile);
+
+        Assert.Equal(marked, app.Page.ReadRange());
     }
 
     [UiFact]
@@ -148,6 +265,14 @@ public sealed class MainWindowTests
         }
 
         Assert.Null(range);
+    }
+
+    private static DirectoryInfo CreateFolderWithClip(TestSettingsFolder settings, string clip)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(settings.Path, "original"));
+        File.WriteAllBytes(Path.Combine(folder.FullName, clip), [1]);
+        Assert.True(new SettingsFile(settings.Path).TrySavePreviousPath(folder.FullName));
+        return folder;
     }
 
     private static void SavePreviousFolder(TestSettingsFolder settings)

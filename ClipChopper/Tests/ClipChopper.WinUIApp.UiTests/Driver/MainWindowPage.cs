@@ -43,6 +43,8 @@ public sealed class MainWindowPage
 
     public AutomationElement OpenFolderButton => FindByName("Open Folder", ControlType.Button);
 
+    public AutomationElement RefreshButton => FindByName("Refresh", ControlType.Button);
+
     public AutomationElement SortButton => FindByName("Sort", ControlType.Button);
 
     public AutomationElement MoreButton => Find("MoreButton");
@@ -148,6 +150,13 @@ public sealed class MainWindowPage
     public void SelectFile(string name)
     {
         FindByName(name, ControlType.ListItem).Patterns.SelectionItem.Pattern.Select();
+    }
+
+    public void DismissMissingFileMessage()
+    {
+        var close = Retry.WhileException(() => Find("CloseButton"), UiTiming.Timeout, UiTiming.PollInterval, throwOnTimeout: false);
+        var button = close.Result ?? throw new TimeoutException("The editor did not show a message.", close.LastException);
+        button.Patterns.Invoke.Pattern.Invoke();
     }
 
     public void WaitForFileOrder(params string[] expected)

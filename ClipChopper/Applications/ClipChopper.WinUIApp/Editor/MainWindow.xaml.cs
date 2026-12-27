@@ -75,6 +75,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     private CropSelection? _selectionRectangle;
     public ObservableCollection<AudioTrack> AudioTracks => _clip.AudioTracks;
     private FileInfo? SelectedFile => _clip.Source?.File;
+    private FileInfo? _failedFile;
     private DirectoryInfo? _selectedFolder;
     private double savedWidth;
 
@@ -289,26 +290,40 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        if (!e.Success)
+        if (e.Success)
         {
-            if (Player.WasOpenCancelled(e))
-            {
-                App.Operations.Cancelled(Operation.FileOpen);
-            }
-            else
-            {
-                App.Operations.Failed(Operation.FileOpen, FailureReason.Player);
-            }
+            App.Operations.Succeeded(Operation.FileOpen);
+        }
+        else if (Player.WasOpenCancelled(e))
+        {
+            App.Operations.Cancelled(Operation.FileOpen);
             return;
         }
+        else
+        {
+            App.Operations.Failed(Operation.FileOpen, FailureReason.Player);
+        }
 
-        App.Operations.Succeeded(Operation.FileOpen);
         var version = _clip.Version;
         var queue = DispatcherQueue;
         queue.TryEnqueue(() =>
         {
-            if (_closing || version != _clip.Version || !Player.CanPlay || SelectedFile is not { } source ||
+            if (_closing || version != _clip.Version || SelectedFile is not { } source ||
                 !source.FullName.Equals(e.Url, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (!e.Success)
+            {
+                // Clear the selection for a second click, but remember the file for Refresh.
+                SelectFile(null);
+                _failedFile = source;
+                DirectoryList.SelectedItem = null;
+                return;
+            }
+
+            if (!Player.CanPlay)
             {
                 return;
             }
@@ -568,7 +583,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        if (newFile.FullName.Equals(SelectedFile?.FullName))
+        if (newFile.FullName.Equals(SelectedFile?.FullName, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -579,6 +594,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private void SelectFile(VideoFile? source)
     {
+        _failedFile = null;
         ExportStatus.ResetSelection(source != null);
         _previewExport = null;
         _advancedSaveWindow?.SetSource(source);
@@ -981,18 +997,31 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        DirectoryList.ItemsSource = VideoFile.InFolder(SelectedFolder, SortAttribute, SortKind).ToArray();
-        SelectedFile?.Refresh();
-        if (SelectedFile != null && !SelectedFile.Exists)
+        VideoFile[] videos;
+        try
+        {
+            videos = VideoFile.InFolder(SelectedFolder, SortAttribute, SortKind).ToArray();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            DirectoryList.ItemsSource = Array.Empty<VideoFile>();
+            return;
+        }
+
+        DirectoryList.ItemsSource = videos;
+        var file = SelectedFile ?? _failedFile;
+        var folder = Path.TrimEndingDirectorySeparator(SelectedFolder.FullName);
+        if (file == null || !string.Equals(file.DirectoryName, folder, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var match = videos.FirstOrDefault(video => video.File.FullName.Equals(file.FullName, StringComparison.OrdinalIgnoreCase));
+        if (match == null)
         {
             SelectFile(null);
         }
-
-        if (SelectedFile != null && (SelectedFile.Directory?.FullName.Equals(SelectedFolder.FullName) ?? false))
-        {
-            DirectoryList.SelectedIndex = DirectoryList.Items
-                .TakeWhile(x => !SelectedFile.FullName.Equals(((VideoFile)x).File.FullName)).Count();
-        }
+        DirectoryList.SelectedItem = match;
     }
 
     private async void Grid_Drop(object sender, DragEventArgs e)
