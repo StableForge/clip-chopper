@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ClipChopper.Configuration;
 using ClipChopper.WinUIApp.UiTests.Driver;
 using Xunit;
@@ -93,9 +94,49 @@ internal static class ClipProbe
         return packet.GetProperty("data_hash").ToString();
     }
 
+    /// <summary>
+    /// Finds the first bright picture after a dark start, in seconds of the file.
+    /// </summary>
+    internal static double FirstFlash(string path) => Detect(path, "-vf", "blackdetect=d=0.1", "black_end:");
+
+    /// <summary>
+    /// Finds the first sound after a silent start, in seconds of the file.
+    /// </summary>
+    internal static double FirstBeep(string path) => Detect(path, "-af", "silencedetect=noise=-40dB:d=0.1", "silence_end: ");
+
+    internal static double SingleCaptionStart(string path)
+    {
+        using var media = Probe(path, "-select_streams", "s", "-show_packets", "-show_entries", "packet=pts_time");
+        var packet = Assert.Single(media.RootElement.GetProperty("packets").EnumerateArray());
+        return double.Parse(packet.GetProperty("pts_time").GetString()!, CultureInfo.InvariantCulture);
+    }
+
+    internal static double Duration(string path)
+    {
+        using var media = Probe(path);
+        return double.Parse(media.RootElement.GetProperty("format").GetProperty("duration").GetString()!, CultureInfo.InvariantCulture);
+    }
+
+    private static double Detect(string path, string option, string filter, string label)
+    {
+        var command = new ProcessStartInfo(FFmpegPath)
+        {
+            ArgumentList = { "-hide_banner", "-nostats", "-i", path, option, filter, "-f", "null", "-" },
+        };
+        var result = MediaTool.Run(command, filter, UiTiming.Timeout);
+        Assert.True(result.ExitCode == 0, result.Error);
+        var match = Regex.Match(result.Error, Regex.Escape(label) + @"([\d.]+)");
+        Assert.True(match.Success, $"{path} has no {label} event.");
+        return double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+    }
+
     internal static JsonDocument Probe(string path)
     {
-        return Probe(path, "-show_entries", "stream=codec_type,codec_name,codec_tag_string,width,height,avg_frame_rate,duration:stream_tags=encoder");
+        return Probe(
+            path,
+            "-show_entries",
+            "stream=codec_type,codec_name,codec_tag_string,width,height,avg_frame_rate,duration:stream_tags=encoder:format=duration"
+        );
     }
 
     private static JsonDocument Probe(string path, params string[] arguments)

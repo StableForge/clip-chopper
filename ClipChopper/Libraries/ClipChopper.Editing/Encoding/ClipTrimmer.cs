@@ -85,7 +85,9 @@ internal static class ClipTrimmer
             .WithVideoCodec(EditorDefaults.CropEncoder.Name)
             .WithCustomArgument($"-preset {EditorDefaults.CropPreset}")
             .WithVideoBitrate(EditorDefaults.CropBitrateKbps)
-            .WithCustomArgument($"-vf \"{string.Join(", ", VideoArguments.CropFilters(area))}\"");
+            .WithCustomArgument($"-vf \"{string.Join(", ", VideoArguments.CropFilters(area))}\"")
+            // A cropped trim copies audio and subtitles from the same input seek.
+            .WithCustomArgument("-copypriorss 0");
     }
 
     internal static void ConfigureOpenCl(FFMpegInputOptions options)
