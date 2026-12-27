@@ -2,6 +2,7 @@ using System.Drawing;
 using ClipChopper.Configuration;
 using ClipChopper.WinUIApp.UiTests.Driver;
 using ClipChopper.WinUIApp.UiTests.Infrastructure;
+using FlaUI.Core.Definitions;
 using FlaUI.Core.Tools;
 using Xunit;
 using Screen = System.Windows.Forms.Screen;
@@ -330,13 +331,51 @@ public sealed class AdvancedSaveTests
         Assert.True(advanced.HasControl("FrameRate"));
         Assert.True(advanced.HasControl("Bitrate"));
         Assert.Contains("-b:v 8000k", advanced.VideoOptions);
-        advanced.OpenSuggestions("Bitrate");
-        app.ChooseSuggestion("Source");
+        advanced.SelectPreset("Bitrate", "Source");
         Assert.Equal("Source", advanced.SelectedVideoValue("Bitrate"));
         Assert.Matches(@"-b:v [1-9]\d*$", advanced.WaitForText("VideoOptions"));
         advanced.Capture("video-source");
         advanced.SelectOption("Keep as is (faster)");
         Assert.Equal("-c:v copy", advanced.VideoOptions);
+    }
+
+    [UiFact]
+    public void VideoPresetsExposeUnitsAndAcceptEditsBeforeSubmission()
+    {
+        const string height = "72";
+        const string frameRate = "31";
+        using var settings = new TestSettingsFolder();
+        File.WriteAllText(settings.FilePath, TwoFileProfile);
+        using var app = _clip.OpenInAppWithSettings(settings.Path);
+        var page = app.OpenAdvancedSave();
+        var resolution = page.VideoControl("Resolution");
+        var rate = page.VideoControl("FrameRate");
+        var bitrate = page.VideoControl("Bitrate");
+
+        Assert.Equal("Height (px)", resolution.Name);
+        Assert.Equal("Frame rate (fps)", rate.Name);
+        Assert.Equal("Bitrate (kbit/s)", bitrate.Name);
+        foreach (var field in new[] { resolution, rate, bitrate })
+        {
+            Assert.Equal(ControlType.ComboBox, field.ControlType);
+            Assert.True(field.Properties.IsKeyboardFocusable.Value);
+            Assert.True(field.Patterns.ExpandCollapse.IsSupported);
+            Assert.True(field.Patterns.Value.IsSupported);
+        }
+
+        page.SelectPreset("Resolution", "720");
+        page.SelectVideoValue("Resolution", height);
+        Assert.Equal(height, page.SelectedVideoValue("Resolution"));
+        Assert.Contains($"scale=-2:{height} ", page.VideoOptions);
+        page.SelectPreset("FrameRate", "30");
+        page.SelectVideoValue("FrameRate", frameRate);
+        Assert.Equal(height, page.SelectedVideoValue("Resolution"));
+        page.SaveAsDefault();
+        page.Close();
+        var restored = app.OpenAdvancedSave();
+        Assert.Equal(height, restored.SelectedVideoValue("Resolution"));
+        Assert.Equal(frameRate, restored.SelectedVideoValue("FrameRate"));
+        Assert.Contains($"fps={frameRate},scale=-2:{height} ", restored.VideoOptions);
     }
 
     [UiFact]
@@ -437,8 +476,7 @@ public sealed class AdvancedSaveTests
             throwOnTimeout: true
         );
         Assert.False(advanced.CanPreview);
-        advanced.OpenSuggestions("Bitrate");
-        app.ChooseSuggestion("2500");
+        advanced.SelectPreset("Bitrate", "2500");
         Assert.True(advanced.CanPreview);
         Assert.Contains("-b:v 2500k", advanced.VideoOptions);
     }
@@ -469,12 +507,9 @@ public sealed class AdvancedSaveTests
             Assert.Equal(cpuPreset, advanced.SelectedVideoValue("Preset"));
             Assert.Contains($"-preset {cpuPreset}", advanced.VideoOptions);
             advanced.SelectVideoValue("Preset", preset);
-            advanced.OpenSuggestions("Resolution");
-            app.ChooseSuggestion(height);
-            advanced.OpenSuggestions("FrameRate");
-            app.ChooseSuggestion(frameRate);
-            advanced.OpenSuggestions("Bitrate");
-            app.ChooseSuggestion(bitrate);
+            advanced.SelectPreset("Resolution", height);
+            advanced.SelectPreset("FrameRate", frameRate);
+            advanced.SelectPreset("Bitrate", bitrate);
             advanced.Capture("video-suggestions");
             preview = advanced.VideoOptions;
             Assert.Contains("-c:v libx265", preview);

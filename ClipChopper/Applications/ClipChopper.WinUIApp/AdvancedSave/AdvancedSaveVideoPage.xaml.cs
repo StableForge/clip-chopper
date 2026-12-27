@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -36,9 +37,9 @@ public sealed partial class AdvancedSaveVideoPage : Page
             }
         }
         SetPresets(profile);
-        SetValues(Resolution, ResolutionChoices, VideoSettings.Heights, profile.Height);
-        SetValues(FrameRate, FrameRateChoices, VideoSettings.FrameRates, profile.FrameRate);
-        SetValues(Bitrate, BitrateChoices, VideoSettings.BitratesKbps, profile.BitrateKbps);
+        SetValues(Resolution, VideoSettings.Heights, profile.Height, UpdateValues);
+        SetValues(FrameRate, VideoSettings.FrameRates, profile.FrameRate, UpdateValues);
+        SetValues(Bitrate, VideoSettings.BitratesKbps, profile.BitrateKbps, UpdateValues);
 
         Encode.Checked += (_, _) => draft.SetVideo(draft.Settings.Video with { Reencode = true });
         CopyVideo.Checked += (_, _) => draft.SetVideo(draft.Settings.Video with { Reencode = false });
@@ -59,9 +60,6 @@ public sealed partial class AdvancedSaveVideoPage : Page
                 draft.SetVideo(draft.Settings.Video with { Preset = preset });
             }
         };
-        Resolution.TextChanging += (_, _) => UpdateValues();
-        FrameRate.TextChanging += (_, _) => UpdateValues();
-        Bitrate.TextChanging += (_, _) => UpdateValues();
         RateMode.SelectionChanged += (_, _) =>
         {
             var target = RateMode.SelectedIndex == 1;
@@ -122,22 +120,35 @@ public sealed partial class AdvancedSaveVideoPage : Page
         PresetHint.Text = $"Presets run from {Preset.Items[0]} (fastest) to {Preset.Items[^1]} (slowest).";
     }
 
-    private static void SetValues(TextBox box, Button choices, IReadOnlyList<int> values, int? selected)
+    private static void SetValues(ComboBox box, IReadOnlyList<int> values, int? selected, Action changed)
     {
-        box.Text = selected?.ToString(CultureInfo.InvariantCulture) ?? VideoSettings.Source;
-        var menu = new MenuFlyout();
-        choices.Flyout = menu;
-        AddChoice(VideoSettings.Source);
+        box.Items.Add(VideoSettings.Source);
         foreach (var value in values)
         {
-            AddChoice(value.ToString(CultureInfo.InvariantCulture));
+            box.Items.Add(value.ToString(CultureInfo.InvariantCulture));
         }
 
-        void AddChoice(string text)
+        // WinUI creates the presenter for custom text when the editable template loads.
+        box.Loaded += Initialize;
+
+        void Initialize(object sender, RoutedEventArgs args)
         {
-            var item = new MenuFlyoutItem { Text = text };
-            item.Click += (_, _) => box.Text = text;
-            menu.Items.Add(item);
+            box.Loaded -= Initialize;
+            box.Text = selected?.ToString(CultureInfo.InvariantCulture) ?? VideoSettings.Source;
+            var editing = false;
+            box.GotFocus += (_, _) => editing = true;
+            box.LostFocus += (_, _) => editing = false;
+            box.RegisterPropertyChangedCallback(ComboBox.TextProperty, (_, _) =>
+            {
+                // WinUI can complete a prefix on commit even with text search disabled.
+                // An empty editor also needs to clear the previous display text.
+                if ((editing || box.Text.Length == 0) && !box.IsDropDownOpen && box.SelectedItem as string != box.Text)
+                {
+                    box.SelectedItem = box.Text;
+                }
+
+                changed();
+            });
         }
     }
 
