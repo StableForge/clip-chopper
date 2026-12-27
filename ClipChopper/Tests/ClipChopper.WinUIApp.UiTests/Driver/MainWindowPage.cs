@@ -25,6 +25,8 @@ public sealed class MainWindowPage
 
     public AutomationElement EndFragmentButton => Find("EndFragmentButton");
 
+    public AutomationElement EditMarksButton => Find("EditMarksButton");
+
     public AutomationElement StepBackwardButton => Find("SeekFrameBackwardButton");
 
     public AutomationElement StepForwardButton => Find("SeekFrameForwardButton");

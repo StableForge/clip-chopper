@@ -30,6 +30,23 @@ public sealed partial class ExportStatusBar : UserControl
 
     internal void ClearNotice() => ExportNotice.Visibility = Visibility.Collapsed;
 
+    internal void ReplaceNotice(string current, string? next)
+    {
+        if (ExportNotice.Visibility != Visibility.Visible || ExportNotice.Text != current)
+        {
+            return;
+        }
+
+        if (next == null)
+        {
+            ClearNotice();
+        }
+        else
+        {
+            ShowNotice(next);
+        }
+    }
+
     internal void ShowResult(ExportResult result, string? otherSource)
     {
         var trim = Path.GetFileName(result.TrimPath);
@@ -53,7 +70,7 @@ public sealed partial class ExportStatusBar : UserControl
         }
     }
 
-    private void ShowNotice(string message)
+    internal void ShowNotice(string message)
     {
         ExportNotice.Text = message;
         ToolTipService.SetToolTip(ExportNotice, message);

@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using ClipChopper.Editing.Playback;
 using FlyleafLib.MediaPlayer;
 
 namespace ClipChopper.WinUIApp.Editor;
@@ -9,8 +10,7 @@ namespace ClipChopper.WinUIApp.Editor;
 /// </summary>
 internal sealed class PendingSeek : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
-    private readonly TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<SeekOutcome> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Player _player;
     private readonly long? _targetMs;
     private readonly long _durationMs;
@@ -29,7 +29,7 @@ internal sealed class PendingSeek : IDisposable
         player.BufferingCompleted += Buffered;
     }
 
-    public Task<bool> WaitAsync() => _ready.Task.WaitAsync(Timeout);
+    public Task<SeekOutcome> Completion => _ready.Task;
 
     public void Dispose()
     {
@@ -42,7 +42,7 @@ internal sealed class PendingSeek : IDisposable
         _player.SeekStarted -= Started;
         _player.SeekResultCompleted -= Completed;
         _player.BufferingCompleted -= Buffered;
-        _ready.TrySetResult(false);
+        _ready.TrySetResult(SeekOutcome.Failed);
     }
 
     private void Started(object? sender, int milliseconds)
@@ -60,10 +60,18 @@ internal sealed class PendingSeek : IDisposable
             return;
         }
 
-        if (result.Cancelled || result.Milliseconds < 0)
+        if (result.Cancelled)
+        {
+            _ready.TrySetResult(SeekOutcome.Failed);
+        }
+        else if (_atEnd && (result.Milliseconds < 0 || !_player.Video.IsOpened))
         {
             // The duration is a valid cut boundary even though no frame starts there.
-            _ready.TrySetResult(!result.Cancelled && _atEnd);
+            _ready.TrySetResult(SeekOutcome.End);
+        }
+        else if (result.Milliseconds < 0)
+        {
+            _ready.TrySetResult(SeekOutcome.Failed);
         }
         else if (_player.IsPlaying && _player.Video.IsOpened)
         {
@@ -72,15 +80,26 @@ internal sealed class PendingSeek : IDisposable
         }
         else
         {
-            _ready.TrySetResult(true);
+            ConfirmPicture();
         }
     }
 
+    private void ConfirmPicture() => _ready.TrySetResult(_atEnd && _targetMs != null ? SeekOutcome.End : SeekOutcome.Picture);
+
     private void Buffered(object? sender, BufferingCompletedArgs result)
     {
-        if (_waitingForPicture)
+        if (!_waitingForPicture)
         {
-            _ready.TrySetResult(result.Success);
+            return;
+        }
+
+        if (result.Success)
+        {
+            ConfirmPicture();
+        }
+        else
+        {
+            _ready.TrySetResult(SeekOutcome.Failed);
         }
     }
 }

@@ -93,6 +93,15 @@ public sealed partial class AdvancedSaveWindow : Window
         SaveStatus.Visibility = Visibility.Visible;
     }
 
+    internal void ReplaceStatus(string current, string? next)
+    {
+        if (SaveStatus.Visibility == Visibility.Visible && SaveStatus.Text == current)
+        {
+            SaveStatus.Text = next ?? string.Empty;
+            SaveStatus.Visibility = next == null ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
     internal async Task<bool> CheckOutputsAsync(ClipExport export, PickedFile? selection)
     {
         if (_outputs is { IsFaulted: true } or { IsCanceled: true })

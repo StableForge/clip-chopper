@@ -79,6 +79,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     private readonly PlayerCommands _commands;
     private Task<bool> _startMark = Task.FromResult(true);
     private Task<bool> _endMark = Task.FromResult(true);
+    private string? _markNotice;
     private readonly WindowAppearance _appearance;
     private readonly UpdateSession _updates;
     SymbolIcon iconPlay = new SymbolIcon(Symbol.Play);
@@ -471,10 +472,13 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private async void ShowPlayerError(Exception error)
     {
+        var slow = error is TimeoutException;
         var dialog = new ContentDialog
         {
-            Title = "Playback error",
-            Content = error.Message,
+            Title = slow ? "The player needs more time" : "Playback error",
+            Content = slow
+                ? "Your last action was skipped. Wait for this position to load and try again, or choose another position."
+                : error.Message,
             CloseButtonText = "Close",
         };
         await ShowDialogAsync(dialog);
@@ -658,6 +662,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         _advancedSaveWindow?.SetSource(source);
         _clip.Select(source);
         _startMark = _endMark = Task.FromResult(true);
+        ReplaceMarkNotice(null);
         UpdateFrameControls();
         _selectionRectangle = null;
         SelectionRectangle.Width = 0;
@@ -696,6 +701,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
                 },
                 _startMark
             );
+            _ = RefreshMarkNoticeAsync();
         }
     }
 
@@ -711,17 +717,49 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
                 },
                 _endMark
             );
+            _ = RefreshMarkNoticeAsync();
         }
     }
 
-    private async Task<bool> WaitForMarksAsync()
+    /// <summary>
+    /// Waits for both marks. If one of them failed, returns the text that tells the user how to continue.
+    /// </summary>
+    private async Task<string?> WaitForMarksAsync()
     {
         // A failed mark stays invalid until the user replaces it or confirms the range.
         var start = _startMark;
         var end = _endMark;
         var startSet = await start;
         var endSet = await end;
-        return startSet && endSet;
+        if (startSet && endSet)
+        {
+            return null;
+        }
+
+        var failed = startSet ? "End" : endSet ? "Start" : "Start and End";
+        return $"Export cancelled. Set {failed} again or use Edit clip times.";
+    }
+
+    private async Task RefreshMarkNoticeAsync()
+    {
+        var start = _startMark;
+        var end = _endMark;
+        var notice = await WaitForMarksAsync();
+        // A later mark refreshes the notice itself.
+        if (!_closing && start == _startMark && end == _endMark)
+        {
+            ReplaceMarkNotice(notice);
+        }
+    }
+
+    private void ReplaceMarkNotice(string? notice)
+    {
+        if (_markNotice is { } current)
+        {
+            ExportStatus.ReplaceNotice(current, notice);
+            _advancedSaveWindow?.ReplaceStatus(current, notice);
+            _markNotice = notice;
+        }
     }
 
     private async void EditMarksButton_Click(object sender, RoutedEventArgs e)
@@ -736,6 +774,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
                 if (args.Result == ContentDialogResult.Primary && fragment == _clip.Range)
                 {
                     _startMark = _endMark = Task.FromResult(true);
+                    ReplaceMarkNotice(null);
                 }
             };
             await ShowDialogAsync(dialog);
@@ -920,15 +959,21 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             cropping == (CropButton.IsChecked == true) && crop == ReadCrop();
 
         // The range can change while a queued mark waits for the displayed frame.
-        var marked = await WaitForMarksAsync();
+        var markError = await WaitForMarksAsync();
         if (_closing)
         {
             return;
         }
-        if (!marked || !IsCurrent())
+        if (markError != null || !IsCurrent())
         {
             App.Operations.Cancelled(Operation.Save);
-            if (CanUpdateSaveControls)
+            if (markError != null && IsCurrent())
+            {
+                _markNotice = markError;
+                ExportStatus.ShowNotice(markError);
+                window?.ShowStatus(markError);
+            }
+            else if (CanUpdateSaveControls)
             {
                 ExportStatus.ShowResult(new ExportResult(null, null, null) { Cancelled = true }, video.Name);
             }

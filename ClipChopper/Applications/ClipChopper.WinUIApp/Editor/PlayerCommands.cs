@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using ClipChopper.Editing.Playback;
 using FlyleafLib.MediaPlayer;
 
 namespace ClipChopper.WinUIApp.Editor;
@@ -11,10 +12,13 @@ namespace ClipChopper.WinUIApp.Editor;
 /// </summary>
 internal sealed class PlayerCommands(Player player, Action<Exception> reportError)
 {
+    private static readonly TimeSpan SeekTimeout = TimeSpan.FromSeconds(5);
+    private SeekPosition? _position;
     private Task _last = Task.CompletedTask;
     private FrameSteps? _steps;
     private PendingSeek? _seek;
-    private long? _failedPosition;
+    private int _marks;
+    private int _refusedMarks;
     private PendingSeek? _replay;
     private int _version;
 
@@ -35,7 +39,7 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
     public void Stop()
     {
         Interlocked.Increment(ref _version);
-        _failedPosition = null;
+        _position = null;
         _steps = null;
         _seek?.Dispose();
         _seek = null;
@@ -44,7 +48,15 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
 
     public void Seek(Action seek, long? position)
     {
-        CancelReplay();
+        // A relative jump may do nothing at zero. Keep waiting for the first picture.
+        if (position == null)
+        {
+            _replay = null;
+        }
+        else
+        {
+            CancelReplay();
+        }
         // Shift can be released while a frame step is still decoding.
         var accurate = player.Config.Playback.SeekAccurate;
         // A relative jump needs the current frame. Slider positions replace one another.
@@ -63,7 +75,8 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
         var pending = new PendingSeek(player, position);
         try
         {
-            player.Config.Playback.SeekAccurate = accurate;
+            var atEnd = position > 0 && position / TimeSpan.TicksPerMillisecond == player.Duration / TimeSpan.TicksPerMillisecond;
+            player.Config.Playback.SeekAccurate = accurate || atEnd;
             seek();
             // A relative jump past the end does nothing and sends no completion event.
             if (position == null && player.CurTime == start)
@@ -71,7 +84,13 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
                 return;
             }
             _seek?.Dispose();
+            _position = new SeekPosition(player.CurTime, pending.Completion);
             _seek = pending;
+            if (position != null)
+            {
+                // The new position no longer depends on the commands that the timeout dropped.
+                _refusedMarks = 0;
+            }
         }
         finally
         {
@@ -87,7 +106,8 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
     {
         if (_replay != null)
         {
-            CancelReplay();
+            // Cancel autoplay only. A mark still needs confirmation of the first frame.
+            _replay = null;
             return;
         }
 
@@ -102,7 +122,7 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
 
     private async Task TogglePlaybackAsync(int version)
     {
-        var atEnd = player.Status == Status.Paused && player.Duration > 0 && player.CurTime >= player.Duration;
+        var atEnd = player.Status == Status.Paused && player.Duration > 0 && MarkTime() >= player.Duration;
         if (player.Status != Status.Ended && !atEnd)
         {
             await RunOnWorkerAsync(version, player.TogglePlayPause);
@@ -110,12 +130,17 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
         }
 
         // Flyleaf ignores Play until the seek leaves the ended state.
-        using var replay = new PendingSeek(player, 0);
+        StartSeek(() => player.Seek(0), 0, accurate: true);
+        if (_seek is not { } replay || _position == null)
+        {
+            return;
+        }
+
         _replay = replay;
         try
         {
-            player.Seek(0);
-            if (!await replay.WaitAsync() || _replay != replay || player.Status != Status.Paused)
+            if (!await FinishSeekAsync(replay, _position, version, requirePicture: true) || _replay != replay ||
+                player.Status != Status.Paused)
             {
                 return;
             }
@@ -143,19 +168,29 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
             return;
         }
 
-        var version = _version;
         var steps = new FrameSteps(count);
-        Run(() => ShowFrames(steps.Take(), version));
+        Enqueue(async version =>
+        {
+            var before = player.CurTime;
+            await RunOnWorkerAsync(version, () => ShowFrames(steps.Take(), version));
+            if (IsCurrent(version) && player.CurTime != before)
+            {
+                // Returning to this frame later must not restore the slider maximum.
+                _seek?.Dispose();
+                _seek = null;
+                _position = null;
+            }
+        });
         _steps = steps;
     }
 
     public async Task<bool> MarkAsync(Func<long, bool> mark, Task<bool> previous)
     {
         bool? accepted = null;
+        var number = ++_marks;
         var current = await RunOnWindow(() =>
         {
-            var time = player.CurTime;
-            if (time != _failedPosition)
+            if (number > _refusedMarks && MarkTime() is { } time)
             {
                 accepted = mark(time);
             }
@@ -163,6 +198,12 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
 
         // An impossible boundary leaves the previous mark unchanged, including any earlier failure.
         return current && accepted.HasValue && (accepted.Value || await previous);
+    }
+
+    private long? MarkTime()
+    {
+        var time = player.CurTime;
+        return _position == null ? time : _position.MarkTime(time, player.Duration);
     }
 
     private bool IsCurrent(int version) => version == Volatile.Read(ref _version);
@@ -247,23 +288,9 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
         try
         {
             // Let Flyleaf replace earlier seeks during a drag. A step or mark needs the landed frame.
-            if (waitForSeek && _seek is { } seek)
+            if (waitForSeek && _seek is { } seek && _position != null && !await FinishSeekAsync(seek, _position, version))
             {
-                try
-                {
-                    var landed = await seek.WaitAsync();
-                    if (!IsCurrent(version))
-                    {
-                        return false;
-                    }
-                    // A failed seek must not consume the next recovery command.
-                    _failedPosition = landed ? null : player.CurTime;
-                }
-                finally
-                {
-                    seek.Dispose();
-                    _seek = null;
-                }
+                return false;
             }
             await command(version);
             return true;
@@ -277,5 +304,39 @@ internal sealed class PlayerCommands(Player player, Action<Exception> reportErro
             }
             return false;
         }
+    }
+
+    private async Task<bool> FinishSeekAsync(PendingSeek seek, SeekPosition position, int version, bool requirePicture = false)
+    {
+        SeekOutcome? outcome;
+        try
+        {
+            outcome = await position.WaitAsync(SeekTimeout);
+        }
+        catch (TimeoutException) when (IsCurrent(version))
+        {
+            // Keep the seek, because a late picture still confirms its position.
+            // This command never runs. Marks clicked after it expected its result.
+            _refusedMarks = _marks;
+            _steps = null;
+            throw;
+        }
+
+        if (!IsCurrent(version))
+        {
+            return false;
+        }
+
+        // A failed seek must not consume the next recovery command.
+        if (outcome != null)
+        {
+            if (outcome == SeekOutcome.End)
+            {
+                position.ConfirmEnd(player.CurTime);
+            }
+            seek.Dispose();
+            _seek = null;
+        }
+        return !requirePicture || outcome == SeekOutcome.Picture;
     }
 }
