@@ -12,6 +12,21 @@ public sealed class MarkTimeTests
     }
 
     [Theory]
+    [InlineData(0, 7)]
+    [InlineData(2, 7)]
+    [InlineData(2, 10)]
+    public void ImpossibleBoundaryMarksKeepThePreviousSelection(long start, long end)
+    {
+        var clip = new FragmentSelection(10) { Start = start, Stop = end };
+
+        clip.Stop = 0;
+        Assert.Equal((start, end), (clip.Start, clip.Stop));
+
+        clip.Start = clip.Duration;
+        Assert.Equal((start, end), (clip.Start, clip.Stop));
+    }
+
+    [Theory]
     [InlineData("1:05", "+10", 65000, 75000)]
     [InlineData("1:05.5", "+1:10", 65500, 135500)]
     [InlineData("1:02:30", "+45", 3750000, 3795000)]
