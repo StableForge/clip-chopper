@@ -19,15 +19,8 @@ public sealed class LaunchOptionsParserTests
     }
 
     [Theory]
-    [ClassData(typeof(ThemeCases))]
-    public void ReadsTheme(LaunchTheme theme)
-    {
-        var options = LaunchOptionsParser.Parse([LaunchOptionNames.Theme, theme.ToString()]);
-
-        Assert.Equal(theme, options.Theme);
-    }
-
-    [Theory]
+    [InlineData("Dark", LaunchTheme.Dark)]
+    [InlineData("Light", LaunchTheme.Light)]
     [InlineData("dark", LaunchTheme.Dark)]
     [InlineData("LIGHT", LaunchTheme.Light)]
     public void ReadsThemeInAnyCase(string value, LaunchTheme expected)
@@ -38,6 +31,7 @@ public sealed class LaunchOptionsParserTests
     }
 
     [Theory]
+    [InlineData("")]
     [InlineData("Blue")]
     [InlineData("1")]
     [InlineData("Default")]
@@ -120,14 +114,6 @@ public sealed class LaunchOptionsParserTests
         var options = LaunchOptionsParser.Parse([LaunchOptionNames.Open, LaunchOptionNames.ExposeRange]);
 
         Assert.Equal(new LaunchOptions { ExposeRange = true }, options);
-    }
-
-    [Fact]
-    public void IgnoresEmptyThemeValue()
-    {
-        var options = LaunchOptionsParser.Parse([LaunchOptionNames.Theme, string.Empty]);
-
-        Assert.Null(options.Theme);
     }
 
     [Fact]

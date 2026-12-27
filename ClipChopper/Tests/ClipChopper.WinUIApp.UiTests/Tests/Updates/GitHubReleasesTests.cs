@@ -107,14 +107,17 @@ public sealed class GitHubReleasesTests
         Assert.Equal(_reset, error.RetryAt);
     }
 
-    [Fact]
-    public async Task HonorsTheLaterOfTheResetTimeAndRetryAfter()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HonorsTheLaterOfTheResetTimeAndRetryAfter(bool resetIsLater)
     {
         using var stub = new GitHubReleaseStub();
         var response = new HttpResponseMessage(HttpStatusCode.Forbidden);
-        response.Headers.RetryAfter = new RetryConditionHeaderValue(_reset.AddMinutes(-1));
+        response.Headers.RetryAfter = new RetryConditionHeaderValue(resetIsLater ? _reset.AddMinutes(-1) : _reset);
         response.Headers.Add("X-RateLimit-Remaining", "0");
-        response.Headers.Add("X-RateLimit-Reset", _reset.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+        var reset = resetIsLater ? _reset : _reset.AddMinutes(-1);
+        response.Headers.Add("X-RateLimit-Reset", reset.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
         stub.Responses.Enqueue(response);
 
         var error = await Assert.ThrowsAsync<ReleaseRateLimitException>(() => stub.Releases.GetLatestAsync(null));

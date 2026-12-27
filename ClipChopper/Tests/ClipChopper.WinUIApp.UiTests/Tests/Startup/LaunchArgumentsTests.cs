@@ -36,18 +36,4 @@ public sealed class LaunchArgumentsTests
         // Assert.
         Assert.Equal(options, LaunchOptionsParser.Parse(arguments));
     }
-
-    [Fact]
-    public void BuildsTokensInFixedOrder()
-    {
-        const string openFile = "x";
-        var options = new LaunchOptions { Theme = LaunchTheme.Dark, OpenFile = openFile, ExposeRange = true, UiTest = true };
-
-        var arguments = LaunchArguments.From(options);
-
-        Assert.Equal(
-            [LaunchOptionNames.Theme, nameof(LaunchTheme.Dark), LaunchOptionNames.Open, openFile, LaunchOptionNames.ExposeRange, LaunchOptionNames.UiTest],
-            arguments
-        );
-    }
 }

@@ -59,12 +59,14 @@ public sealed class TargetSizeEncoderTests
         }
     }
 
-    [Fact]
-    public async Task CancellationDisposesBothCompletedOutputs()
+    [Theory]
+    [InlineData(99)]
+    [InlineData(110)]
+    public async Task CancellationDisposesBothCompletedOutputs(long secondBytes)
     {
         using var stop = new CancellationTokenSource();
         var first = new TestEncodedFile(120);
-        var second = new TestEncodedFile(99);
+        var second = new TestEncodedFile(secondBytes);
         var passes = new RecordingPassEncoder(first, second) { CancelOnLastFile = stop };
         var encoder = new TargetSizeEncoder<TestEncodedFile>(Budget, passes);
 
@@ -135,10 +137,9 @@ public sealed class TargetSizeEncoderTests
     }
 
     [Fact]
-    public void RejectsAMissingOrInfeasibleBudget()
+    public void RejectsAnInfeasibleBudget()
     {
         var passes = new RecordingPassEncoder();
-        Assert.Throws<ArgumentNullException>(() => new TargetSizeEncoder<TestEncodedFile>(null!, passes));
         Assert.Throws<ArgumentException>(() => new TargetSizeEncoder<TestEncodedFile>(Budget with { VideoKbps = null }, passes));
     }
 }

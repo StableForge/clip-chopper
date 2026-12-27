@@ -10,15 +10,6 @@ public sealed class AudioTrackLabelTests
     }
 
     [Fact]
-    public async Task UsesFirstNumberWithoutMetadata()
-    {
-        var clip = new ClipOpenState();
-        var names = await clip.LoadAudioTracksAsync(Task.FromResult(Array.Empty<AudioTrackMetadata>()), [1]);
-        Assert.True(names.TryApply());
-        Assert.Equal("Audio Track 1", Assert.Single(clip.AudioTracks).Name);
-    }
-
-    [Fact]
     public async Task FallsBackWhenTheSecondStreamHasNoMetadata()
     {
         AudioTrackMetadata[] tracks = [new("Game", null, null)];

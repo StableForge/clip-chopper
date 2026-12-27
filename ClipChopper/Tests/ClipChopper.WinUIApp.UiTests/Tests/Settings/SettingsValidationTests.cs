@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using ClipChopper.Configuration;
 using ClipChopper.Domain.Media;
 using ClipChopper.WinUIApp.UiTests.Infrastructure;
@@ -94,24 +93,6 @@ public sealed class SettingsValidationTests
         Assert.Equal(VideoExtension.Mkv, saving.OutputExtension);
     }
 
-    [Fact]
-    public void RequiredFieldsAndCustomRulesRunThroughDataAnnotations()
-    {
-        var media = new SettingsFile(null).LoadAsUser().FFmpegSettings;
-        Assert.NotNull(media);
-        var required = media with { MachineFolder = string.Empty };
-        var errors = new List<ValidationResult>();
-        Assert.False(Validator.TryValidateObject(required, new ValidationContext(required), errors, true));
-        Assert.Contains(nameof(FFmpegSettings.MachineFolder), Assert.Single(errors).MemberNames);
-
-        var invalid = media with { UserFolder = @"..\bin", DownloadUrl = new Uri("https://name@example.org/") };
-        errors.Clear();
-        Assert.False(Validator.TryValidateObject(invalid, new ValidationContext(invalid), errors, true));
-        var fields = errors.SelectMany(error => error.MemberNames);
-        Assert.Contains(nameof(FFmpegSettings.UserFolder), fields);
-        Assert.Contains(nameof(FFmpegSettings.DownloadUrl), fields);
-    }
-
     [Theory]
     [InlineData("""{"FFmpegSettings":{"TestedVersion":"bad"}}""")]
     [InlineData("""{"FFmpegSettings":{"DownloadVersion":"bad"}}""")]
@@ -119,6 +100,9 @@ public sealed class SettingsValidationTests
     [InlineData("""{"FFmpegSettings":{"ExistingFolder":"C:relative"}}""")]
     [InlineData("""{"FFmpegSettings":{"TestedVersion":null}}""")]
     [InlineData("""{"FFmpegSettings":{"MachineFolder":" "}}""")]
+    [InlineData("""{"FFmpegSettings":{"MachineFolder":"..\\bin"}}""")]
+    [InlineData("""{"FFmpegSettings":{"UserFolder":"..\\bin"}}""")]
+    [InlineData("""{"FFmpegSettings":{"DownloadUrl":"http://example.org/"}}""")]
     [InlineData("""{"FFmpegSettings":{"DownloadUrl":"https://name@example.org/"}}""")]
     [InlineData("""{"FFmpegSettings":{"DownloadUrl":"https://["}}""")]
     public void InvalidOverrideRequiresRepairButCannotChangeAdministratorDefaults(string json)

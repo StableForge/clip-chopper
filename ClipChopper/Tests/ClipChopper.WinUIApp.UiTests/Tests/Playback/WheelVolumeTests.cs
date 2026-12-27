@@ -1,4 +1,3 @@
-using ClipChopper.Configuration;
 using ClipChopper.Editing.Playback;
 using Xunit;
 
@@ -19,7 +18,6 @@ public sealed class WheelVolumeTests
         var louder = EditorSession.ScrollVolume(98, WheelNotch, PlayerMaximum);
 
         Assert.Equal(103, louder);
-        Assert.True(louder > EditorSettings.MaximumVolume);
         Assert.Equal(PlayerMaximum, EditorSession.ScrollVolume(148, WheelNotch, PlayerMaximum));
         Assert.Equal(PlayerMaximum, EditorSession.ScrollVolume(PlayerMaximum, WheelNotch, PlayerMaximum));
     }

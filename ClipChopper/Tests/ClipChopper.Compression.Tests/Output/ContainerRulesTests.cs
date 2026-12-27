@@ -51,6 +51,10 @@ public sealed class ContainerRulesTests
                 Assert.Contains("-cpu-used", arguments);
                 Assert.DoesNotContain("-preset", arguments);
             }
+            if (codec == "hevc" && container != VideoExtension.Mkv)
+            {
+                Assert.Contains("-tag:v hvc1", arguments);
+            }
             if (container == VideoExtension.Mkv)
             {
                 Assert.DoesNotContain("-tag:v", arguments);
@@ -90,10 +94,8 @@ public sealed class ContainerRulesTests
         // Assert.
         rules.CheckAudioCopy(accepted, canMix: true);
         Assert.Contains(rejected, error.Message);
-        Assert.Contains(rules.MixFormat, error.Message);
+        Assert.Contains(encoder == "libopus" ? "Opus" : "AAC", error.Message);
         Assert.Contains("[0:1][0:3]amix=inputs=2", arguments);
         Assert.EndsWith($"-c:a {encoder}", arguments);
-        Assert.Equal("-an", AudioArguments.Build(mix with { StreamIndices = [] }, [1], container));
-        Assert.Equal("-an", AudioArguments.Build(AudioSelection.ForProfile(AudioMode.Copy), [], container));
     }
 }

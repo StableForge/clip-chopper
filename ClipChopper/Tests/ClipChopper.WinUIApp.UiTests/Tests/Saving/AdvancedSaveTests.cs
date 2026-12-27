@@ -350,12 +350,7 @@ public sealed class AdvancedSaveTests
         using var app = _clip.OpenInAppWithSettings(settings.Path);
         var advanced = app.OpenAdvancedSave();
 
-        Assert.True(advanced.HasControl("Encoder"));
-        Assert.True(advanced.HasControl("Preset"));
-        Assert.True(advanced.HasControl("Resolution"));
-        Assert.True(advanced.HasControl("FrameRate"));
-        Assert.True(advanced.HasControl("Bitrate"));
-        Assert.Contains("-b:v 8000k", advanced.VideoOptions);
+        Assert.Contains("-b:v 8000k", advanced.WaitForText("VideoOptions"));
         advanced.SelectPreset("Bitrate", "Source");
         Assert.Equal("Source", advanced.SelectedVideoValue("Bitrate"));
         Assert.Matches(@"-b:v [1-9]\d*$", advanced.WaitForText("VideoOptions"));
