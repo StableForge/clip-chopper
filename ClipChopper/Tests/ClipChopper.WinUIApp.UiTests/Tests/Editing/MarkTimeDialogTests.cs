@@ -103,8 +103,8 @@ public sealed class MarkTimeDialogTests
         app.Page.SeekTo(2500);
         app.Page.MarkStart(2500);
 
-        Assert.Equal("1:00:00", app.Page.DurationText.Name);
-        Assert.Equal("0:00:02.5", app.Page.CurrentTimeText.Name);
+        Assert.Equal("1:00:00.000", app.Page.DurationText.Name);
+        Assert.Equal("0:00:02.500", app.Page.CurrentTimeText.Name);
         Find(app, "EditMarksButton").Patterns.Invoke.Pattern.Invoke();
         Assert.Equal("0:00:02.5", Find(app, "StartTime").Patterns.Value.Pattern.Value.Value);
         Assert.Equal("1:00:00", Find(app, "EndTime").Patterns.Value.Pattern.Value.Value);
@@ -122,22 +122,31 @@ public sealed class MarkTimeDialogTests
         using var app = ClipChopperApp.Launch(new AppLaunchOptions { OpenFile = path });
         app.Page.WaitUntilOpened(UiTiming.Timeout);
 
-        Assert.Equal("25:00:00", app.Page.DurationText.Name);
+        Assert.Equal("25:00:00.000", app.Page.DurationText.Name);
+        Assert.Equal("00:00:00.000", app.Page.CurrentTimeText.Name);
         Find(app, "EditMarksButton").Patterns.Invoke.Pattern.Invoke();
         Assert.Equal("25:00:00", Find(app, "EndTime").Patterns.Value.Pattern.Value.Value);
         CloseDialog(app, Find(app, "CloseButton"));
     }
 
     [UiFact]
-    public void ShowsTheSameFractionInThePlayerAndDialogAndKeepsExactMarksOnApply()
+    public void ShowsMillisecondsOnTheTimelineAndKeepsExactMarksOnApply()
     {
         using var app = _clip.OpenInApp();
+        app.Capture("timeline-zero").Dispose();
+        Assert.Equal("00:00.000", app.Page.CurrentTimeText.Name);
+        var positionWidth = app.Page.CurrentTimeText.BoundingRectangle.Width;
+        var durationWidth = app.Page.DurationText.BoundingRectangle.Width;
+        Assert.InRange(Math.Abs(positionWidth - durationWidth), 0, 1);
+        app.Page.SeekTo(1100);
+        var track = app.Page.SeekSlider.BoundingRectangle;
         app.Page.SeekTo(2500);
+        Assert.Equal(track, app.Page.SeekSlider.BoundingRectangle);
         app.Page.MarkStart(2500);
-        Assert.Equal("0:02.5", app.Page.CurrentTimeText.Name);
+        Assert.Equal("00:02.500", app.Page.CurrentTimeText.Name);
         Find(app, "EditMarksButton").Patterns.Invoke.Pattern.Invoke();
         var start = Find(app, "StartTime").Patterns.Value.Pattern;
-        Assert.Equal(app.Page.CurrentTimeText.Name, start.Value.Value);
+        Assert.Equal("0:02.5", start.Value.Value);
         const string first = "0:02.5000001";
         const string last = "0:05.9999999";
         start.SetValue(first);
