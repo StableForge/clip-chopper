@@ -88,6 +88,26 @@ public sealed class ClipExport
         return _settings.Video.Reencode && !available.Contains(_settings.Video.Encoder.Name) ? _settings.Video.Encoder : null;
     }
 
+    private OutputPlan PlanFiles(PickedFile? pickedFile) =>
+        OutputPlan.Create(_source, _settings, Mode, pickedFile, _firstToken, _secondToken);
+
+    public string? OutputPathError(PickedFile? pickedFile, OutputSummary summary)
+    {
+        try
+        {
+            var files = PlanFiles(pickedFile);
+            if (summary.FileCount == 2)
+            {
+                files.MainFile(_settings);
+            }
+            return null;
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return error.Message;
+        }
+    }
+
     private ExportRequest Capture(EncodingRange range, ClipStreams streams, CropRegion? crop, PickedFile? pickedFile)
     {
         if (range.Stop <= range.Start)
@@ -110,7 +130,7 @@ public sealed class ClipExport
             throw new InvalidOperationException("Enable video re-encoding to use a target size.");
         }
 
-        var files = OutputPlan.Create(_source, _settings, Mode, pickedFile, _firstToken, _secondToken);
+        var files = PlanFiles(pickedFile);
         return new ExportRequest(_source.File.FullName, _settings, range, streams, _crop ? crop : null, files);
     }
 

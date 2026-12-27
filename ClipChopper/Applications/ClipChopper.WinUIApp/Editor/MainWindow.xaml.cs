@@ -856,7 +856,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
                 return;
             }
             // Invalid name edits keep the previous valid value in the draft.
-            if (window != null && (!await window.CheckOutputsAsync(selection?.Path) || !IsCurrent()))
+            if (window != null && (!await window.CheckOutputsAsync(export, selection) || !IsCurrent()))
             {
                 App.Operations.Cancelled(Operation.Save);
                 return;

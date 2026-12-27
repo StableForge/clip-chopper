@@ -101,6 +101,31 @@ public sealed class AdvancedSaveTests
     }
 
     [UiFact]
+    public void AdvancedSaveKeepsTheEditedNamesWhenTheDuplicateSuffixDoesNotFit()
+    {
+        // Arrange.
+        using var settings = new TestSettingsFolder();
+        File.WriteAllText(settings.FilePath, TwoFileProfile);
+        using var clip = new TestClipFixture();
+        using var app = clip.OpenInAppWithSettings(settings.Path);
+        var draft = app.OpenAdvancedSave();
+        draft.SelectTab("Output");
+        var stem = new string('x', 251);
+        draft.SelectVideoValue("TrimStem", stem);
+        draft.SelectVideoValue("ShareStem", stem);
+        Assert.True(draft.HasControl("SaveOnce"));
+
+        // Act.
+        draft.TrySave();
+
+        // Assert.
+        Assert.Contains("255", draft.WaitForText("SaveStatus"));
+        Assert.Equal(stem, draft.SelectedVideoValue("TrimStem"));
+        Assert.Equal(stem, draft.SelectedVideoValue("ShareStem"));
+        Assert.Equal(clip.ClipPath, Assert.Single(Directory.GetFiles(Path.GetDirectoryName(clip.ClipPath)!)));
+    }
+
+    [UiFact]
     public void EditedNamesFollowTheActiveOutputsAndResetOnSourceChange()
     {
         using var settings = new TestSettingsFolder();

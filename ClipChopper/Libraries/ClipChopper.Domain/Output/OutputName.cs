@@ -95,7 +95,10 @@ public sealed partial record OutputName(string Stem, bool UsedCreationTime)
         var name = Stem + number + extension.Suffix;
         if (name.Length > 255)
         {
-            throw new ArgumentException("The file name exceeds 255 characters. Shorten the template.");
+            var message = index == 0
+                ? "The file name exceeds 255 characters. Shorten the name."
+                : "The numbered file name exceeds 255 characters. Choose a shorter or unique name.";
+            throw new ArgumentException(message);
         }
 
         return name;
