@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ClipChopper.Configuration.Binding;
@@ -60,14 +61,15 @@ public sealed partial class SettingsFile
             string? json = null;
             if (_directory != null && File.Exists(GetPath(_directory)))
             {
-                json = File.ReadAllText(GetPath(_directory));
-                using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
+                json = ReadJson(GetPath(_directory));
+                using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
                 try
                 {
                     configuration.AddJsonStream(stream);
                 }
-                catch (Exception error) when (error is JsonException or FormatException)
+                catch (Exception error) when (error is JsonException or FormatException or InvalidOperationException)
                 {
+                    // The reader reports half of a surrogate pair as InvalidOperationException.
                     throw new InvalidDataException("Invalid settings file.", error);
                 }
             }
@@ -323,6 +325,48 @@ public sealed partial class SettingsFile
         return true;
     }
 
+    private static readonly Encoding[] SettingsEncodings =
+    [
+        new UTF32Encoding(bigEndian: false, byteOrderMark: true, throwOnInvalidCharacters: true),
+        new UTF32Encoding(bigEndian: true, byteOrderMark: true, throwOnInvalidCharacters: true),
+        new UnicodeEncoding(bigEndian: false, byteOrderMark: true, throwOnInvalidBytes: true),
+        new UnicodeEncoding(bigEndian: true, byteOrderMark: true, throwOnInvalidBytes: true),
+        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true),
+    ];
+
+    private static string ReadJson(string path)
+    {
+        try
+        {
+            var bytes = File.ReadAllBytes(path);
+            // The UTF-32 LE marker starts with the UTF-16 LE marker.
+            foreach (var encoding in SettingsEncodings)
+            {
+                if (bytes.AsSpan().StartsWith(encoding.Preamble))
+                {
+                    return encoding.GetString(bytes.AsSpan(encoding.Preamble.Length));
+                }
+            }
+            return SettingsEncodings[^1].GetString(bytes);
+        }
+        catch (DecoderFallbackException error)
+        {
+            throw new InvalidDataException("Invalid settings file.", error);
+        }
+    }
+
+    private static JsonNode? ReadForUpdate(string path)
+    {
+        var json = ReadJson(path);
+        var root = JsonNode.Parse(json, new JsonNodeOptions { PropertyNameCaseInsensitive = true }, JsonOptions);
+        if (json.Contains("\\u", StringComparison.Ordinal))
+        {
+            // Validate escaped characters before the update can remove a malformed key or value.
+            _ = root?.ToJsonString();
+        }
+        return root;
+    }
+
     private bool TryUpdate(Func<JsonObject, bool> update)
     {
         if (_directory == null)
@@ -336,7 +380,7 @@ public sealed partial class SettingsFile
         {
             Directory.CreateDirectory(_directory);
             var root = File.Exists(path)
-                ? JsonNode.Parse(File.ReadAllText(path), new JsonNodeOptions { PropertyNameCaseInsensitive = true }, JsonOptions)
+                ? ReadForUpdate(path)
                 : new JsonObject
                 {
                     [nameof(FFmpegSettings)] = new JsonObject(),
@@ -359,7 +403,8 @@ public sealed partial class SettingsFile
 
             return true;
         }
-        catch (Exception error) when (error is JsonException or ArgumentException or IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is JsonException or ArgumentException or InvalidOperationException
+            or InvalidDataException or IOException or UnauthorizedAccessException)
         {
             return false;
         }

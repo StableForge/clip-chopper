@@ -302,6 +302,88 @@ public sealed class SettingsFileTests : IDisposable
     }
 
     [Theory]
+    [InlineData("""{"UserSettings":{"Editor":{"StartupVolume":"\ud800"}}}""")]
+    [InlineData("""{"UserSettings:Updates":"\udc00"}""")]
+    [InlineData("""{"\ud800":1}""")]
+    [InlineData("""{"UserSettings":{"Updates":{"CheckDaily":"\ud800"}}}""")]
+    public void BrokenUnicodeEscapeIsReportedLikeOtherInvalidJson(string json)
+    {
+        File.WriteAllText(_folder.FilePath, json);
+
+        var settings = _file.Load(elevated: false, out var error);
+
+        Assert.IsType<InvalidDataException>(error);
+        Assert.Null(settings.FFmpegSettings);
+        Assert.False(_file.TrySaveDailyCheck(true));
+        Assert.Equal(json, File.ReadAllText(_folder.FilePath));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InvalidUtf8CannotReplaceTheOriginalSettings(bool withPreamble)
+    {
+        byte[] bytes = [.. "{\"UserSettings:Files:PreviousPath\":\""u8, 0xFF, .. "\"}"u8];
+        if (withPreamble)
+        {
+            bytes = [.. System.Text.Encoding.UTF8.Preamble, .. bytes];
+        }
+        File.WriteAllBytes(_folder.FilePath, bytes);
+
+        _file.Load(elevated: false, out var error);
+
+        Assert.IsType<InvalidDataException>(error);
+        Assert.False(_file.TrySaveDailyCheck(true));
+        Assert.Equal(bytes, File.ReadAllBytes(_folder.FilePath));
+    }
+
+    [Theory]
+    [InlineData(1200)]
+    [InlineData(1201)]
+    [InlineData(12000)]
+    [InlineData(12001)]
+    public void MarkedUnicodeSettingsRequireCompleteCharacters(int codePage)
+    {
+        var encoding = System.Text.Encoding.GetEncoding(codePage);
+        const string json = """{"UserSettings":{"Files":{"PreviousPath":"D:\\Clips"}}}""";
+        File.WriteAllText(_folder.FilePath, json, encoding);
+        Assert.Equal(@"D:\Clips", _file.LoadAsUser().UserSettings.Files.PreviousPath);
+        var bytes = File.ReadAllBytes(_folder.FilePath);
+        var offset = encoding.Preamble.Length + encoding.GetByteCount(json.AsSpan(0, json.IndexOf('D')));
+        byte[] surrogate = codePage switch
+        {
+            1200 => [0x00, 0xD8],
+            1201 => [0xD8, 0x00],
+            12000 => [0x00, 0xD8, 0x00, 0x00],
+            12001 => [0x00, 0x00, 0xD8, 0x00],
+            _ => throw new ArgumentOutOfRangeException(nameof(codePage)),
+        };
+        surrogate.CopyTo(bytes, offset);
+        File.WriteAllBytes(_folder.FilePath, bytes);
+
+        _file.Load(elevated: false, out var error);
+
+        Assert.IsType<InvalidDataException>(error);
+        Assert.False(_file.TrySaveDailyCheck(true));
+        Assert.Equal(bytes, File.ReadAllBytes(_folder.FilePath));
+    }
+
+    [Fact]
+    public void CompleteUnicodeEscapesLoadAndSurviveASave()
+    {
+        File.WriteAllText(_folder.FilePath, """{"UserSettings":{"Files":{"PreviousPath":"C:\\\ud83d\ude00"}},"\ud83c\udfac":1}""");
+
+        var settings = _file.Load(elevated: false, out var error);
+
+        Assert.Null(error);
+        Assert.Equal("C:\\\U0001F600", settings.UserSettings.Files.PreviousPath);
+        Assert.True(_file.TrySaveDailyCheck(true));
+        Assert.Equal("C:\\\U0001F600", _file.LoadAsUser().UserSettings.Files.PreviousPath);
+        using var saved = JsonDocument.Parse(File.ReadAllText(_folder.FilePath));
+        Assert.Equal(1, saved.RootElement.GetProperty("\U0001F3AC").GetInt32());
+    }
+
+    [Theory]
     [InlineData("{")]
     [InlineData("[]")]
     [InlineData("null")]
