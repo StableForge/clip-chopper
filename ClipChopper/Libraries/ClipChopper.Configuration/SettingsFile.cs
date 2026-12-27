@@ -2,7 +2,6 @@ using System;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ClipChopper.Configuration.Binding;
@@ -37,10 +36,8 @@ public sealed partial class SettingsFile
     public AppSettings Load(bool elevated, out Exception? loadError)
     {
         loadError = null;
-        using var defaults = typeof(SettingsFile).Assembly.GetManifestResourceStream(typeof(SettingsFile), FileName)
-            ?? throw new InvalidOperationException($"The application is missing the embedded {FileName} resource.");
         using var configuration = new ConfigurationManager();
-        configuration.AddJsonStream(defaults);
+        SettingsJsonReader.AddDefaults(configuration);
         configuration[ConfigurationPath.Combine(nameof(FFmpegSettings), nameof(FFmpegSettings.DownloadUrl))] =
             $"{AppConstants.FFmpegReleases}/latest";
 
@@ -58,20 +55,11 @@ public sealed partial class SettingsFile
 
         try
         {
-            string? json = null;
+            SettingsJsonReader? reader = null;
             if (_directory != null && File.Exists(GetPath(_directory)))
             {
-                json = ReadJson(GetPath(_directory));
-                using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
-                try
-                {
-                    configuration.AddJsonStream(stream);
-                }
-                catch (Exception error) when (error is JsonException or FormatException or InvalidOperationException)
-                {
-                    // The reader reports half of a surrogate pair as InvalidOperationException.
-                    throw new InvalidDataException("Invalid settings file.", error);
-                }
+                reader = new SettingsJsonReader(GetPath(_directory));
+                reader.AddTo(configuration);
             }
 
             var media = elevated ? trusted : ReadFFmpegSettings(configuration);
@@ -79,7 +67,7 @@ public sealed partial class SettingsFile
             var user = userSection.Get<UserSettingsInput>() ?? new UserSettingsInput();
             var folder = userSection.GetSection(nameof(UserSettings.Saving)).GetSection(nameof(SavingSettings.OutputFolder));
             // The binder flattens an empty object to null. Only an absent key or JSON null selects the source.
-            if (folder.GetChildren().Any() || (json != null && folder.Value == null && HasStructuredFolder(json, folder.Path)))
+            if (folder.GetChildren().Any() || (folder.Value == null && reader?.HasStructuredValue(folder.Path) == true))
             {
                 user.Saving.OutputFolder = string.Empty;
             }
@@ -100,39 +88,6 @@ public sealed partial class SettingsFile
         {
             loadError = error;
             return new AppSettings(trusted, new UserSettings(), null, baseVideo, basePresets, baseAudio, baseShare, baseNaming);
-        }
-    }
-
-    private static readonly JsonDocumentOptions JsonOptions = new()
-    {
-        AllowTrailingCommas = true,
-        CommentHandling = JsonCommentHandling.Skip,
-    };
-
-    private static bool HasStructuredFolder(string json, string path)
-    {
-        using var document = JsonDocument.Parse(json, JsonOptions);
-        return Find(document.RootElement, path);
-
-        static bool Find(JsonElement parent, string remaining)
-        {
-            foreach (var property in parent.EnumerateObject())
-            {
-                if (remaining.Equals(property.Name, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
-                    {
-                        return true;
-                    }
-                }
-                else if (property.Value.ValueKind == JsonValueKind.Object &&
-                    remaining.StartsWith(property.Name + ConfigurationPath.KeyDelimiter, StringComparison.OrdinalIgnoreCase) &&
-                    Find(property.Value, remaining[(property.Name.Length + 1)..]))
-                {
-                    return true;
-                }
-            }
-            return false;
         }
     }
 
@@ -325,48 +280,6 @@ public sealed partial class SettingsFile
         return true;
     }
 
-    private static readonly Encoding[] SettingsEncodings =
-    [
-        new UTF32Encoding(bigEndian: false, byteOrderMark: true, throwOnInvalidCharacters: true),
-        new UTF32Encoding(bigEndian: true, byteOrderMark: true, throwOnInvalidCharacters: true),
-        new UnicodeEncoding(bigEndian: false, byteOrderMark: true, throwOnInvalidBytes: true),
-        new UnicodeEncoding(bigEndian: true, byteOrderMark: true, throwOnInvalidBytes: true),
-        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true),
-    ];
-
-    private static string ReadJson(string path)
-    {
-        try
-        {
-            var bytes = File.ReadAllBytes(path);
-            // The UTF-32 LE marker starts with the UTF-16 LE marker.
-            foreach (var encoding in SettingsEncodings)
-            {
-                if (bytes.AsSpan().StartsWith(encoding.Preamble))
-                {
-                    return encoding.GetString(bytes.AsSpan(encoding.Preamble.Length));
-                }
-            }
-            return SettingsEncodings[^1].GetString(bytes);
-        }
-        catch (DecoderFallbackException error)
-        {
-            throw new InvalidDataException("Invalid settings file.", error);
-        }
-    }
-
-    private static JsonNode? ReadForUpdate(string path)
-    {
-        var json = ReadJson(path);
-        var root = JsonNode.Parse(json, new JsonNodeOptions { PropertyNameCaseInsensitive = true }, JsonOptions);
-        if (json.Contains("\\u", StringComparison.Ordinal))
-        {
-            // Validate escaped characters before the update can remove a malformed key or value.
-            _ = root?.ToJsonString();
-        }
-        return root;
-    }
-
     private bool TryUpdate(Func<JsonObject, bool> update)
     {
         if (_directory == null)
@@ -380,7 +293,7 @@ public sealed partial class SettingsFile
         {
             Directory.CreateDirectory(_directory);
             var root = File.Exists(path)
-                ? ReadForUpdate(path)
+                ? new SettingsJsonReader(path).ReadForUpdate()
                 : new JsonObject
                 {
                     [nameof(FFmpegSettings)] = new JsonObject(),
