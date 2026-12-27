@@ -67,6 +67,18 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     private bool CanUpdateSaveControls => !_closing && Content.XamlRoot != null;
 
     public Player Player { get; set; }
+    private bool CanControlPlayer => !_closing && _clip.Range != null && Player.CanPlay;
+    private bool CanUseFrame => CanControlPlayer && Player.Video.IsOpened;
+
+    public long SeekPosition
+    {
+        get => Player.CurTime;
+        set => Seek(() => Player.CurTime = value, value);
+    }
+
+    private readonly PlayerCommands _commands;
+    private Task<bool> _startMark = Task.FromResult(true);
+    private Task<bool> _endMark = Task.FromResult(true);
     private readonly WindowAppearance _appearance;
     private readonly UpdateSession _updates;
     SymbolIcon iconPlay = new SymbolIcon(Symbol.Play);
@@ -189,6 +201,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         config.Playback.UICurTime = UIRefreshType.PerUIRefreshInterval;
         config.Video.AllowProfileMismatch = true;
         Player = new Player(config);
+        _commands = new PlayerCommands(Player, ShowPlayerError);
         Player.Audio.Volume = startup.Playback.StartupVolume(_editor.Settings.StartupVolume);
         Player.PropertyChanged += Player_PropertyChanged;
         Player.OpenCompleted += Player_OpenCompleted;
@@ -232,6 +245,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             _closing = true;
             // A final activation can restart the generated bindings after StartClosing.
             Bindings.StopTracking();
+            _commands.Stop();
             Player.OpenCompleted -= Player_OpenCompleted;
             Player.PropertyChanged -= Player_PropertyChanged;
             _updates.Changed -= ShowUpdateNotice;
@@ -332,6 +346,11 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             }
 
             InitializeClip();
+            // Flyleaf needs a seek to draw the first picture when playback starts paused.
+            if (Player.Video.IsOpened)
+            {
+                _commands.Seek(() => Player.Seek(0), 0);
+            }
             if (Player.Audio.Streams.Count > 0)
             {
                 var indices = Player.Audio.Streams.Select(stream => stream.CodecID == Flyleaf.FFmpeg.AVCodecID.None ? (int?)null : stream.StreamIndex).ToArray();
@@ -376,6 +395,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     {
         _startup.Playback.UpdateVolumeStatus(Player, VolumeSlider);
         var fragment = _clip.StartRange(Player.Duration);
+        UpdateFrameControls();
         fragment.PropertyChanged += Fragment_PropertyChanged;
         _advancedSaveWindow?.SetStreams(ReadStreams(), EncodingRange.FromSelection(fragment));
         UpdateFragmentRange();
@@ -422,10 +442,42 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Player_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (!_closing && e.PropertyName == nameof(Player.Status))
+        if (_closing)
         {
-            PlayButton.Content = Player.Status == Status.Paused ? iconPlay : iconPause;
+            return;
         }
+
+        switch (e.PropertyName)
+        {
+            case nameof(Player.Status):
+                PlayButton.Content = Player.Status == Status.Playing ? iconPause : iconPlay;
+                break;
+            case nameof(Player.CurTime):
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SeekPosition)));
+                break;
+            case nameof(Player.CanPlay):
+                UpdateFrameControls();
+                break;
+        }
+    }
+
+    private void UpdateFrameControls()
+    {
+        var enabled = CanUseFrame;
+        SeekFrameBackwardButton.IsEnabled = enabled;
+        SeekFrameForwardButton.IsEnabled = enabled;
+        TakeSnapshotButton.IsEnabled = enabled;
+    }
+
+    private async void ShowPlayerError(Exception error)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Playback error",
+            Content = error.Message,
+            CloseButtonText = "Close",
+        };
+        await ShowDialogAsync(dialog);
     }
 
     private void RestoreWindow(WindowSettings? saved)
@@ -591,21 +643,28 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         SelectFile(video);
-        Player.OpenAsync(newFile.FullName);
     }
 
     private void SelectFile(VideoFile? source)
     {
+        if (_closing)
+        {
+            return;
+        }
+
         _failedFile = null;
         ExportStatus.ResetSelection(source != null);
         _previewExport = null;
         _advancedSaveWindow?.SetSource(source);
         _clip.Select(source);
+        _startMark = _endMark = Task.FromResult(true);
+        UpdateFrameControls();
         _selectionRectangle = null;
         SelectionRectangle.Width = 0;
         SelectionRectangle.Height = 0;
         FragmentRange.Width = 0;
         _startup.Playback.UpdateRangeStatus(SeekSlider, null);
+        _commands.Select(source?.File.FullName);
     }
 
     /// <summary>
@@ -623,24 +682,63 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         SelectFile(source);
         _selectedFolder = source.File.Directory;
         RefreshFolder();
-        Player.OpenAsync(source.File.FullName);
     }
 
     private void StartFragmentButton_Click(object sender, RoutedEventArgs e)
     {
-        _clip.Range?.Start = Player.CurTime;
+        if (!_closing && _clip.Range is { } range)
+        {
+            _startMark = _commands.MarkAsync(
+                time =>
+                {
+                    range.Start = time;
+                    return range.Start == time;
+                },
+                _startMark
+            );
+        }
     }
 
     private void EndFragmentButton_Click(object sender, RoutedEventArgs e)
     {
-        _clip.Range?.Stop = Player.CurTime;
+        if (!_closing && _clip.Range is { } range)
+        {
+            _endMark = _commands.MarkAsync(
+                time =>
+                {
+                    range.Stop = time;
+                    return range.Stop == time;
+                },
+                _endMark
+            );
+        }
+    }
+
+    private async Task<bool> WaitForMarksAsync()
+    {
+        // A failed mark stays invalid until the user replaces it or confirms the range.
+        var start = _startMark;
+        var end = _endMark;
+        var startSet = await start;
+        var endSet = await end;
+        return startSet && endSet;
     }
 
     private async void EditMarksButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_clip.Range is { } fragment)
+        var fragment = _clip.Range;
+        await WaitForMarksAsync();
+        if (!_closing && fragment != null && fragment == _clip.Range)
         {
-            await ShowDialogAsync(new EditMarksDialog(fragment));
+            var dialog = new EditMarksDialog(fragment);
+            dialog.Closed += (_, args) =>
+            {
+                if (args.Result == ContentDialogResult.Primary && fragment == _clip.Range)
+                {
+                    _startMark = _endMark = Task.FromResult(true);
+                }
+            };
+            await ShowDialogAsync(dialog);
         }
     }
 
@@ -651,28 +749,58 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private void AudioTrackSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.AddedItems.Count < 1)
+        if (CanControlPlayer && e.AddedItems.Count > 0 && AudioTrackSelector.SelectedValue is int index)
         {
-            return;
+            _commands.PlayAudioTrack(index);
         }
-
-        Player.Open(Player.Audio.Streams[(int)AudioTrackSelector.SelectedValue]);
     }
 
-    private void SeekFrameBackwardButton_Click(object sender, RoutedEventArgs e)
+    private void PlayButton_Click(object sender, RoutedEventArgs e)
     {
-        Player.ShowFramePrev();
-        // Workaround for the Flyleaf bug: ShowFramePrev does not restore normal playback direction
-        Player.ReversePlayback = false;
+        if (CanControlPlayer)
+        {
+            _commands.TogglePlayback();
+        }
+    }
+
+    private void SeekBackwardButton_Click(object sender, RoutedEventArgs e) => Seek(() =>
+    {
+        if (Player.CurTime > 0)
+        {
+            Player.SeekBackward();
+        }
+    });
+
+    private void SeekForwardButton_Click(object sender, RoutedEventArgs e) => Seek(Player.SeekForward);
+
+    private void Seek(Action seek, long? position = null)
+    {
+        if (CanControlPlayer)
+        {
+            _commands.Seek(seek, position);
+        }
+    }
+
+    private void SeekFrameBackwardButton_Click(object sender, RoutedEventArgs e) => StepFrames(-1);
+
+    private void SeekFrameForwardButton_Click(object sender, RoutedEventArgs e) => StepFrames(1);
+
+    private void StepFrames(int count)
+    {
+        if (CanUseFrame)
+        {
+            _commands.StepFrames(count);
+        }
     }
 
     private async void TakeSnapshotButton_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedFile is not { } source)
+        if (!CanUseFrame || SelectedFile is not { } source)
         {
             return;
         }
 
+        var version = _clip.Version;
         var savePicker = new FileSavePicker(AppWindow.Id);
         savePicker.SuggestedStartLocation = PickerLocationId.PicturesLibrary;
         savePicker.SuggestedFileName = source.Name;
@@ -680,7 +808,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         savePicker.FileTypeChoices.Add("JPG image", new List<string>() { ".jpg" });
         savePicker.FileTypeChoices.Add("BMP image", new List<string>() { ".bmp" });
         var file = await savePicker.PickSaveFileAsync();
-        if (file != null)
+        if (file != null && version == _clip.Version && CanUseFrame)
         {
             Player.TakeSnapshotToFile(file.Path);
         }
@@ -774,11 +902,6 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private async Task SaveAsync(bool saveAs, AdvancedSaveWindow? window)
     {
-        if (window?.CheckVideo(saveAs) != null)
-        {
-            return;
-        }
-
         if (!CanUpdateSaveControls || !SaveAction.IsEnabled || _clip.Source is not { } video || _clip.Range is not { } fragment)
         {
             window?.ShowStatus("Open a recording and wait for any active save to finish.");
@@ -788,6 +911,34 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         AdvancedSaveSettings CurrentSettings() => window?.Draft.Settings ?? _preferences.Settings;
 
         var settings = CurrentSettings();
+        var cropping = CropButton.IsChecked == true;
+        var crop = ReadCrop();
+
+        bool IsCurrent() =>
+            CanUpdateSaveControls && _clip.Source == video && _clip.Range == fragment &&
+            (window == null || window == _advancedSaveWindow) && settings == CurrentSettings() &&
+            cropping == (CropButton.IsChecked == true) && crop == ReadCrop();
+
+        // The range can change while a queued mark waits for the displayed frame.
+        var marked = await WaitForMarksAsync();
+        if (_closing)
+        {
+            return;
+        }
+        if (!marked || !IsCurrent())
+        {
+            App.Operations.Cancelled(Operation.Save);
+            if (CanUpdateSaveControls)
+            {
+                ExportStatus.ShowResult(new ExportResult(null, null, null) { Cancelled = true }, video.Name);
+            }
+            return;
+        }
+        if (!SaveAction.IsEnabled || window?.CheckVideo(saveAs) != null)
+        {
+            return;
+        }
+
         if (window != null && settings.Naming.ValidationError() is { } error)
         {
             window.ShowStatus($"{error} Check Settings > Saving.");
@@ -801,7 +952,6 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        var cropping = CropButton.IsChecked == true;
         var export = !saveAs && _previewExport?.Matches(video, settings, cropping) == true
             ? _previewExport
             : new ClipExport(video, settings, cropping, _encoders, App.Operations);
@@ -812,13 +962,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             var range = EncodingRange.FromSelection(fragment);
-            var crop = ReadCrop();
 
-            bool IsCurrent() =>
-                CanUpdateSaveControls && _clip.Source == video && _clip.Range == fragment &&
-                (window == null || window == _advancedSaveWindow) && settings == CurrentSettings() &&
-                cropping == (CropButton.IsChecked == true) &&
-                range == EncodingRange.FromSelection(fragment) && crop == ReadCrop();
+            bool IsRangeCurrent() => IsCurrent() && range == EncodingRange.FromSelection(fragment);
 
             async Task<bool> CanSaveAsync()
             {
@@ -832,7 +977,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
                 {
                     ExportStatus.EndProgress();
                 }
-                if (!IsCurrent())
+                if (!IsRangeCurrent())
                 {
                     App.Operations.Cancelled(Operation.Save);
                     return false;
@@ -874,7 +1019,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
                 return;
             }
             // Invalid name edits keep the previous valid value in the draft.
-            if (window != null && (!await window.CheckOutputsAsync(export, selection) || !IsCurrent()))
+            if (window != null && (!await window.CheckOutputsAsync(export, selection) || !IsRangeCurrent()))
             {
                 App.Operations.Cancelled(Operation.Save);
                 return;
@@ -983,6 +1128,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         _closing = true;
         Bindings.StopTracking();
         SeekSlider.ClearValue(Slider.ValueProperty);
+        _commands.Stop();
         if (_placement != null)
         {
             _settingsFile.TrySaveWindow(_placement);
@@ -1053,7 +1199,6 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
                 SelectFile(source);
                 SelectedFolder = folder;
-                Player.OpenAsync(source.File.FullName);
                 break;
             case StorageFolder droppedFolder:
                 SelectedFolder = new DirectoryInfo(droppedFolder.Path);
