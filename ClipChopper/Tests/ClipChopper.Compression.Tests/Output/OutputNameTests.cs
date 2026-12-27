@@ -76,6 +76,13 @@ public sealed class OutputNameTests
         Assert.Equal(255, result.FileName(VideoExtension.Mp4, DuplicateSuffix.Parentheses).Length);
         Assert.Throws<ArgumentException>(() => result.FileName(VideoExtension.WebM, DuplicateSuffix.Parentheses));
         Assert.Throws<ArgumentException>(() => result.FileName(VideoExtension.Mp4, DuplicateSuffix.Underscore, 1));
+
+        var unicode = new OutputName(new string('x', 250) + "\U0001F3AC", false);
+        Assert.Throws<ArgumentException>(() => unicode.FileName(VideoExtension.Mp4, DuplicateSuffix.Parentheses));
+
+        var numbered = new OutputName(new string('x', 248), false);
+        Assert.Equal(255, numbered.FileName(VideoExtension.Mp4, DuplicateSuffix.Underscore, 10).Length);
+        Assert.Throws<ArgumentException>(() => numbered.FileName(VideoExtension.Mp4, DuplicateSuffix.Parentheses, 1));
     }
 
     [Fact]

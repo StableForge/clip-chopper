@@ -376,6 +376,34 @@ public sealed class ExportPlanningTests : IDisposable
         Assert.Equal(Height, output.RootElement.GetProperty("streams")[0].GetProperty("height").GetInt32());
     }
 
+    [Fact]
+    public async Task LongFolderDoesNotReduceTheFileNameLimit()
+    {
+        using var root = new TestSettingsFolder();
+        var segment = new string('a', 100);
+        var folder = Directory.CreateDirectory(Path.Combine(root.Path, segment, segment, segment));
+        var stem = new string('x', 251);
+        var settings = _settings with
+        {
+            OutputFolder = SaveFolder.FromPath(folder.FullName),
+            Video = _settings.Video with { Reencode = false },
+            Audio = AudioSelection.ForProfile(AudioMode.Copy),
+            TrimName = new OutputName(stem, false),
+            OutputExtension = VideoExtension.Mp4,
+            HistoryDirectory = null,
+        };
+        var export = new ClipExport(_source, settings, false, _encoders, _log);
+        var expected = Path.Combine(folder.FullName, stem + ".mp4");
+
+        var preview = await export.PreviewAsync(_range, _streams, null);
+        var saved = await RunSafety.WaitForSaveAsync(export.SaveAsync(_range, _streams, null, null, progress: null));
+
+        Assert.Equal(expected, preview.TrimPath);
+        Assert.Null(saved.Error);
+        Assert.Equal(expected, saved.TrimPath);
+        Assert.True(new FileInfo(expected).Length > 0);
+    }
+
     public void Dispose()
     {
         GlobalFFOptions.Configure(_previous);
