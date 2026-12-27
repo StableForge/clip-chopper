@@ -18,9 +18,9 @@ public sealed record NamingSettings(string TrimTemplate, string ShareTemplate, D
 
     public NameExamples Examples(VideoExtension trimType, VideoExtension shareType)
     {
-        if (Suffix is not (DuplicateSuffix.Parentheses or DuplicateSuffix.Underscore))
+        if (OutputNameRules.SuffixError(Suffix) is { } suffixError)
         {
-            return new NameExamples(string.Empty, string.Empty, "Choose a duplicate suffix.");
+            return new NameExamples(string.Empty, string.Empty, suffixError);
         }
 
         // The editor can open without a clip. Save checks the actual names and extensions.

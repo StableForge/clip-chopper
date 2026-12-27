@@ -19,13 +19,7 @@ public sealed partial record OutputName(string Stem, bool UsedCreationTime)
     [GeneratedRegex("<[^<>]*>")]
     private static partial Regex Placeholder();
 
-    [GeneratedRegex(@"[<>:""/\\|?*\x00-\x1f]")]
-    private static partial Regex InvalidCharacter();
-
-    [GeneratedRegex(@"^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(COM|LPT)[1-9¹²³]) *(\.|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex ReservedDeviceName();
-
-    public string Stem { get; } = Validate(Stem);
+    public string Stem { get; } = OutputNameRules.ValidateStem(Stem);
 
     public static OutputName Render(string template, string sourceName, DateTime creationTime)
     {
@@ -79,46 +73,6 @@ public sealed partial record OutputName(string Stem, bool UsedCreationTime)
     public string FileName(VideoExtension extension, DuplicateSuffix suffix) =>
         FileName(extension, suffix, index: 0);
 
-    public string FileName(VideoExtension extension, DuplicateSuffix suffix, int index)
-    {
-        if (index < 0)
-        {
-            throw new ArgumentException("Use a nonnegative file number.");
-        }
-
-        var number = suffix switch
-        {
-            DuplicateSuffix.Parentheses => index == 0 ? string.Empty : $" ({index})",
-            DuplicateSuffix.Underscore => index == 0 ? string.Empty : $"_{index}",
-            _ => throw new ArgumentException("Choose a duplicate suffix."),
-        };
-        var name = Stem + number + extension.Suffix;
-        if (name.Length > 255)
-        {
-            var message = index == 0
-                ? "The file name exceeds 255 characters. Shorten the name."
-                : "The numbered file name exceeds 255 characters. Choose a shorter or unique name.";
-            throw new ArgumentException(message);
-        }
-
-        return name;
-    }
-
-    private static string Validate(string stem)
-    {
-        if (string.IsNullOrWhiteSpace(stem))
-        {
-            throw new ArgumentException("The template produced an empty name.");
-        }
-        if (InvalidCharacter().IsMatch(stem))
-        {
-            throw new ArgumentException("Remove invalid file name characters.");
-        }
-        if (ReservedDeviceName().IsMatch(stem))
-        {
-            throw new ArgumentException("Windows reserves this name. Choose another name.");
-        }
-
-        return stem;
-    }
+    public string FileName(VideoExtension extension, DuplicateSuffix suffix, int index) =>
+        OutputNameRules.FileName(Stem, extension, suffix, index);
 }
