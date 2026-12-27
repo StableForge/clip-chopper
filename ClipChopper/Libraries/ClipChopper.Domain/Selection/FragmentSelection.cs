@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -100,7 +100,7 @@ public sealed partial class FragmentSelection : INotifyPropertyChanged
 
         set
         {
-            if (value != _start)
+            if (value != _start && (value == 0 || value > 0 && value < Duration))
             {
                 _start = value;
 
@@ -119,7 +119,7 @@ public sealed partial class FragmentSelection : INotifyPropertyChanged
 
         set
         {
-            if (value != _stop)
+            if (value != _stop && (value == Duration || value > 0 && value < Duration))
             {
                 _stop = value;
 
