@@ -27,6 +27,7 @@ public sealed class AdvancedSaveDraft
         TargetMegabytes = _draft.Video.Reencode ? _draft.TargetMegabytes : null,
         Naming = _preferences.Settings.Naming,
         HistoryDirectory = _preferences.Settings.HistoryDirectory,
+        HistoryRetry = _preferences.Settings.HistoryRetry,
     };
 
     public event EventHandler? Changed;

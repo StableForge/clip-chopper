@@ -9,4 +9,5 @@ public sealed record SavingSettings
     public VideoExtension ShareExtension { get; init; } = VideoExtension.Mp4;
     public SaveFolder? OutputFolder { get; init; } = SaveFolder.Source;
     public bool SaveHistoryEnabled { get; init; }
+    public HistoryRetryPolicy HistoryRetry { get; init; }
 }

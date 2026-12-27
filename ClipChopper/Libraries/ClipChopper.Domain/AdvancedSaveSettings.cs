@@ -38,6 +38,7 @@ public sealed record AdvancedSaveSettings
     public VideoExtension ShareExtension { get; init; } = VideoExtension.Mp4;
     public SaveFolder? OutputFolder { get; init; } = SaveFolder.Source;
     public string? HistoryDirectory { get; init; }
+    public HistoryRetryPolicy HistoryRetry { get; init; }
 
     public string? EncoderError => Video.Reencode ? new ContainerRules(ShareExtension).EncoderError(Video.Encoder) : null;
 

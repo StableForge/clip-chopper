@@ -49,6 +49,9 @@ public sealed partial class SettingsFile
         var baseVideo = ReadVideo(configuration, basePresets) ?? throw new InvalidOperationException("Invalid embedded video profile.");
         var baseAudio = ReadAudio(configuration) ?? throw new InvalidOperationException("Invalid embedded audio mode.");
         var baseShare = ReadShare(configuration) ?? throw new InvalidOperationException("Invalid embedded share settings.");
+        var saving = configuration.GetRequiredSection(nameof(UserSettings)).GetRequiredSection(nameof(UserSettings.Saving));
+        var baseSaving = saving.Get<SavingSettingsInput>() ?? throw new InvalidOperationException("Missing embedded saving settings.");
+        var baseUser = new UserSettings { Saving = baseSaving.Bind(defaults: null) };
         var baseNaming = ReadNaming(configuration);
         if (baseNaming.ValidationError() is { } errorMessage)
         {
@@ -85,7 +88,7 @@ public sealed partial class SettingsFile
             var presets = ReadPresets(configuration) ?? basePresets;
             return new AppSettings(
                 media,
-                new UserSettingsValidator().ApplyDefaults(user),
+                new UserSettingsValidator().ApplyDefaults(user, baseUser),
                 window,
                 ReadVideo(configuration, presets) ?? baseVideo with { Preset = baseVideo.Encoder.DefaultPreset(presets) },
                 presets,
@@ -97,7 +100,7 @@ public sealed partial class SettingsFile
         catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             loadError = error;
-            return new AppSettings(trusted, new UserSettings(), null, baseVideo, basePresets, baseAudio, baseShare, baseNaming);
+            return new AppSettings(trusted, baseUser, null, baseVideo, basePresets, baseAudio, baseShare, baseNaming);
         }
     }
 

@@ -308,9 +308,14 @@ Each entry records the full source and output paths, the marks and the UTC
 save time. `Kind` is `trim` or `share`. If you cancel the second file, the trim
 keeps its entry.
 
-If another editor is writing to the history file, Clip Chopper tries to open
-it once more. If the file stays busy, the app keeps the video and warns you
-that the entry is missing. For other history warnings, make sure the file
+If another editor is writing to the history file, Clip Chopper waits 50 ms
+and tries to open it once more by default. To change this, close the app
+and edit `UserSettings.Saving` in `settings.json`. Set `SaveHistoryRetryCount`
+to 0 through 5 and `SaveHistoryRetryDelayMs` to 1 through 200 milliseconds.
+A count of 0 turns off retries. Each invalid value falls back to its default.
+
+If the file stays busy, the app keeps the video and warns you that the
+entry is missing. For other history warnings, make sure the file
 is writable and the last line is complete. To start a new history, rename
 the old file. The app does not add missed entries later.
 

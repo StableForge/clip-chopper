@@ -235,7 +235,14 @@ public sealed class ClipExport
             // Once publication succeeds, complete the history entry even after cancellation.
             if (request.HistoryDirectory is { } folder)
             {
-                historyWarning = await SaveHistory.AppendAsync(folder, request.Source, request.Range, path, share) ?? historyWarning;
+                historyWarning = await SaveHistory.AppendAsync(
+                    folder,
+                    request.Source,
+                    request.Range,
+                    path,
+                    share,
+                    request.HistoryRetry
+                ) ?? historyWarning;
             }
         }
     }

@@ -3,14 +3,21 @@ using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using ClipChopper.Configuration;
+using ClipChopper.Domain.Output;
+using ClipChopper.Logging;
 
 namespace ClipChopper.Editing.Publication;
 
 internal static class SaveHistory
 {
-    private const int SharingViolation = unchecked((int)0x80070020);
-
-    public static async Task<string?> AppendAsync(string folder, string source, EncodingRange range, string output, bool share)
+    public static async Task<string?> AppendAsync(
+        string folder,
+        string source,
+        EncodingRange range,
+        string output,
+        bool share,
+        HistoryRetryPolicy retry
+    )
     {
         try
         {
@@ -38,14 +45,14 @@ internal static class SaveHistory
                     file = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
                     break;
                 }
-                catch (IOException error) when (error.HResult == SharingViolation)
+                catch (IOException error) when (error.HResult == WindowsFileHResults.SharingViolation)
                 {
-                    if (attempt != 0)
+                    if (attempt >= retry.Count)
                     {
                         return $"The video is safe. {AppConstants.HistoryFileName} was busy, so a file from this save is missing from history.";
                     }
 
-                    await Task.Delay(50);
+                    await Task.Delay(retry.DelayMs);
                 }
             }
 

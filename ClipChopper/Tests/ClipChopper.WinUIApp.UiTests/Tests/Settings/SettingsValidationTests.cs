@@ -64,6 +64,36 @@ public sealed class SettingsValidationTests
         Assert.False(File.Exists(SavedOutput.HistoryPath(user.Path)));
     }
 
+    [Theory]
+    [InlineData("-1", "120", 1, 120)]
+    [InlineData("2", "-1", 2, 50)]
+    [InlineData("6", "0", 1, 50)]
+    [InlineData("0", "201", 0, 50)]
+    [InlineData("5", "200", 5, 200)]
+    [InlineData("2147483648", "1", 1, 1)]
+    [InlineData("null", "1.5", 1, 50)]
+    [InlineData("\"many\"", "true", 1, 50)]
+    public void InvalidHistoryValuesFallBackIndependently(string count, string delay, int expectedCount, int expectedDelay)
+    {
+        // Arrange.
+        using var folder = new TestSettingsFolder();
+        File.WriteAllText(folder.FilePath, $$"""
+            { "UserSettings": { "Saving": {
+              "SaveHistoryEnabled": true, "OutputExtension": ".mkv",
+              "SaveHistoryRetryCount": {{count}}, "SaveHistoryRetryDelayMs": {{delay}}
+            } } }
+            """);
+
+        // Act.
+        var saving = new SettingsFile(folder.Path).LoadAsUser().UserSettings.Saving;
+
+        // Assert.
+        Assert.Equal(expectedCount, saving.HistoryRetry.Count);
+        Assert.Equal(expectedDelay, saving.HistoryRetry.DelayMs);
+        Assert.True(saving.SaveHistoryEnabled);
+        Assert.Equal(VideoExtension.Mkv, saving.OutputExtension);
+    }
+
     [Fact]
     public void RequiredFieldsAndCustomRulesRunThroughDataAnnotations()
     {

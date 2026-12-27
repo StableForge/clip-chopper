@@ -5,6 +5,7 @@ using ClipChopper.Domain.Output;
 using ClipChopper.Domain.Selection;
 using ClipChopper.Editing;
 using ClipChopper.Editing.Encoding;
+using ClipChopper.Editing.Publication;
 using ClipChopper.Logging;
 using ClipChopper.WinUIApp.UiTests.Driver;
 using ClipChopper.WinUIApp.UiTests.Infrastructure;
@@ -194,6 +195,50 @@ public sealed class ExportPlanningTests : IDisposable
         Assert.Equal("Highlights.mkv", export.SuggestedName);
         Assert.Equal(export.SuggestedName, Path.GetFileName(preview.SharePath));
         Assert.False(preview.UsedCreationTime);
+    }
+
+    [Theory]
+    [InlineData(0, 1, false)]
+    [InlineData(1, 2, false)]
+    [InlineData(2, 2, true)]
+    public async Task BusyHistoryUsesTheConfiguredRetryCount(int retries, int releaseOnRetry, bool recorded)
+    {
+        // Arrange.
+        using var user = new TestSettingsFolder();
+        File.WriteAllText(user.FilePath, $$"""
+            { "UserSettings": { "Saving": {
+              "SaveHistoryEnabled": true, "SaveHistoryRetryCount": {{retries}}, "SaveHistoryRetryDelayMs": 200
+            } } }
+            """);
+        var file = new SettingsFile(user.Path);
+        var settings = new AdvancedSavePreferences(file.LoadAsUser(), file).Settings;
+        var export = new ClipExport(_source, settings, false, _encoders, _log);
+        var destination = Path.Combine(user.Path, "trim.mp4");
+        var picked = new PickedFile(destination);
+        var history = SavedOutput.HistoryPath(user.Path);
+        using var writer = File.Open(history, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read);
+        var context = new HistoryRetryContext(destination, writer.Dispose, releaseOnRetry);
+
+        // Act.
+        var save = context.Run(() => export.SaveAsync(_range, _streams, null, picked, progress: null));
+        var result = await RunSafety.WaitForSaveAsync(save);
+
+        // Assert.
+        Assert.Null(result.Error);
+        Assert.Equal(destination, result.TrimPath);
+        Assert.True(File.Exists(destination));
+        if (recorded)
+        {
+            Assert.Null(result.HistoryWarning);
+            Assert.Equal(destination, Assert.Single(SavedOutput.Read(user.Path)).Output);
+            // Exclude the trim time and allow for timer resolution on Windows.
+            Assert.True(context.TimeSinceFirstRetry >= TimeSpan.FromMilliseconds(150));
+        }
+        else
+        {
+            Assert.Contains("busy", result.HistoryWarning);
+            Assert.Equal(0, writer.Length);
+        }
     }
 
     [Fact]

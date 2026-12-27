@@ -516,6 +516,37 @@ public sealed class AdvancedSavePreferencesTests : IDisposable
     }
 
     [Fact]
+    public void HistoryAndProfileWritesKeepTheRetryOverridesUntilReset()
+    {
+        // Arrange.
+        var defaults = _file.LoadAsUser().UserSettings.Saving.HistoryRetry;
+        Assert.Equal(1, defaults.Count);
+        Assert.Equal(50, defaults.DelayMs);
+        File.WriteAllText(_folder.FilePath, """
+            {
+              "UserSettings": { "Saving": { "SaveHistoryRetryCount": 3 } },
+              "UserSettings:Saving:SaveHistoryRetryDelayMs": 125
+            }
+            """);
+        var preferences = new AdvancedSavePreferences(_file.LoadAsUser(), _file);
+        var draft = preferences.CreateDraft();
+
+        // Act.
+        Assert.True(preferences.TrySetHistoryEnabled(true));
+        Assert.True(preferences.TrySaveAsDefault(draft));
+
+        // Assert.
+        var saved = _file.LoadAsUser().UserSettings.Saving;
+        Assert.True(saved.SaveHistoryEnabled);
+        Assert.Equal(3, saved.HistoryRetry.Count);
+        Assert.Equal(125, saved.HistoryRetry.DelayMs);
+        Assert.Equal(saved.HistoryRetry, draft.Settings.HistoryRetry);
+        Assert.NotNull(preferences.TryResetPreferences());
+        Assert.Equal(defaults, draft.Settings.HistoryRetry);
+        Assert.Equal(defaults, _file.LoadAsUser().UserSettings.Saving.HistoryRetry);
+    }
+
+    [Fact]
     public void AFailedHistoryChangeKeepsThePreviousChoiceUntilRetry()
     {
         File.WriteAllText(_folder.FilePath, """{"UserSettings":{"Saving":{"OutputExtension":".mkv"}}}""");

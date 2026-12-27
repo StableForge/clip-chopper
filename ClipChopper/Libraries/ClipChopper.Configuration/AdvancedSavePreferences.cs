@@ -25,6 +25,7 @@ public sealed class AdvancedSavePreferences
             ShareExtension = app.UserSettings.Saving.ShareExtension,
             OutputFolder = app.UserSettings.Saving.OutputFolder,
             HistoryDirectory = app.UserSettings.Saving.SaveHistoryEnabled ? _file.SettingsDirectory : null,
+            HistoryRetry = app.UserSettings.Saving.HistoryRetry,
             Video = app.VideoSettings,
             Presets = app.VideoPresets,
             Audio = AudioSelection.ForProfile(app.AudioSettings.Mode),
