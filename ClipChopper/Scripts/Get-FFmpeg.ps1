@@ -5,9 +5,9 @@ Downloads the pinned FFmpeg build and extracts the files that ClipChopper needs.
 .DESCRIPTION
 Downloads the gyan.dev "full_build shared" FFmpeg zip from the GitHub release.
 Makes sure that its SHA-256 matches the pinned value. Copies ffmpeg.exe,
-ffprobe.exe and all DLLs from the "bin" folder of the zip into the destination
-folder. A marker file with the version shows that the folder is current. If the
-marker shows the pinned version, a second run does nothing.
+ffprobe.exe and the FFmpeg DLLs from the "bin" folder of the zip into the
+destination folder. If the marker shows the pinned version, a second run
+does nothing. An update replaces only known FFmpeg files in a marked folder.
 
 .PARAMETER Destination
 Target folder. Default: Applications\ClipChopper.WinUIApp\FFmpeg.
@@ -37,10 +37,24 @@ $markerName = $build.FFmpegMarkerName
 $Destination = [System.IO.Path]::GetFullPath($Destination)
 $markerPath = Join-Path $Destination $markerName
 
-if (-not $Force -and (Test-Path -LiteralPath $markerPath) -and
-    ((Get-Content -LiteralPath $markerPath -Raw).Trim() -eq $version)) {
+$hasMarker = Test-Path -LiteralPath $markerPath -PathType Leaf
+if (-not $Force -and $hasMarker -and
+    ("$(Get-Content -LiteralPath $markerPath -Raw)".Trim() -eq $version)) {
     Write-Host "FFmpeg $version is already in '$Destination'. Nothing to do."
     return
+}
+
+# FFmpeg library names include the major version, for example avcodec-63.dll.
+$buildFiles = '^(ff(mpeg|probe)\.exe|(avcodec|avdevice|avfilter|avformat|avutil|swresample|swscale)-[0-9]+\.dll)$'
+$installed = @()
+if (Test-Path -LiteralPath $Destination -PathType Container) {
+    $installed = @(Get-ChildItem -LiteralPath $Destination -File -Force |
+        Where-Object { $_.Extension -in '.dll', '.exe' })
+    foreach ($file in $installed) {
+        if (-not $hasMarker -or $file.Name -notmatch $buildFiles) {
+            throw "The script cannot identify '$($file.Name)' in '$Destination' as part of its build. Choose an empty folder."
+        }
+    }
 }
 
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("ffmpeg-download-" + [guid]::NewGuid().ToString('N'))
@@ -77,14 +91,20 @@ try {
             throw "No files found in 'bin' inside $archiveName."
         }
 
+        foreach ($entry in $wanted) {
+            if ($entry.Name -notmatch $buildFiles) {
+                throw "The script cannot update '$($entry.Name)' in $archiveName. Add it to the list of FFmpeg files first."
+            }
+        }
+
         New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-        Get-ChildItem -LiteralPath $Destination -File -Force |
-            Where-Object { $_.Extension -in '.dll', '.exe' -or $_.Name -eq $markerName } |
-            Remove-Item -Force
+        # A failed update must leave a marker that allows a retry.
+        Set-Content -LiteralPath $markerPath -Value "$version incomplete" -Encoding ASCII
+        $installed | Remove-Item -Force
 
         foreach ($entry in $wanted) {
             $target = Join-Path $Destination $entry.Name
-            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $true)
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $target, $false)
         }
         Write-Host "Extracted $($wanted.Count) files to '$Destination'."
     }
