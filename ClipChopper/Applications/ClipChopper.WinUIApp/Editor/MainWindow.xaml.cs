@@ -1082,11 +1082,11 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             }
             _advancedSaveWindow.SaveRequested += async window => await SaveAsync(saveAs: false, window);
             _advancedSaveWindow.ShowCrop(ReadCrop());
-            _advancedSaveWindow.Closed += (_, _) =>
+            _advancedSaveWindow.WhenClosed(() =>
             {
                 _previewExport = null;
                 _advancedSaveWindow = null;
-            };
+            });
         }
 
         ShowSecondaryWindow(_advancedSaveWindow, EditorDefaults.AdvancedSaveWidth, EditorDefaults.AdvancedSaveHeight);
@@ -1116,7 +1116,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
             _settingsWindow.PreferencesReset += ApplyDefaults;
             _settingsWindow.AdvancedSaveRequested += OpenAdvancedSave;
             _settingsWindow.SeekingChanged += UpdateSeeking;
-            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.WhenClosed(() => _settingsWindow = null);
         }
 
         ShowSecondaryWindow(_settingsWindow, EditorDefaults.SettingsWidth, EditorDefaults.SettingsHeight);

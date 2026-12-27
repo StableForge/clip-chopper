@@ -50,6 +50,26 @@ public sealed class SecondaryWindowTests
         Assert.True(released.Result, $"The editor kept {growth} drawing objects after {Openings} closed windows.");
     }
 
+    [UiTheory]
+    [InlineData(false, "ClipChopper.WinUIApp.Settings.SettingsWindow")]
+    [InlineData(true, "ClipChopper.WinUIApp.AdvancedSave.AdvancedSaveWindow")]
+    public void ClosedWindowsLeaveTheManagedHeap(bool advancedSave, string type)
+    {
+        using var folder = new TestSettingsFolder();
+        using var app = _clip.OpenInAppWithSettings(folder.Path);
+        var window = Open(app, advancedSave);
+        Assert.Equal(1, EditorHeap.Count(app.ProcessId, type));
+        Close(window);
+
+        var released = Retry.WhileFalse(
+            () => EditorHeap.Count(app.ProcessId, type) == 0,
+            UiTiming.Timeout,
+            UiTiming.PollInterval,
+            throwOnTimeout: false
+        );
+        Assert.True(released.Result, $"The editor kept a closed {type} alive.");
+    }
+
     private static IntPtr Open(ClipChopperApp app, bool advancedSave)
     {
         return advancedSave ? app.OpenAdvancedSave().Handle : app.OpenSettings().Handle;

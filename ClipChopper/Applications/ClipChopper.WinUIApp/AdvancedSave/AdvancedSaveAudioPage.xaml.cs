@@ -69,6 +69,8 @@ public sealed partial class AdvancedSaveAudioPage : Page
         }
     }
 
+    internal void DetachTracks() => Tracks.ItemsSource = null;
+
     private void SelectAllTracks_Click(object sender, RoutedEventArgs e)
     {
         if (Tracks.Items.Count == 0)

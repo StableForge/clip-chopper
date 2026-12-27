@@ -21,7 +21,7 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
         if (_windows.Add(window))
         {
             Apply(window, Settings, launchTheme);
-            window.Closed += (_, _) => _windows.Remove(window);
+            window.WhenClosed(() => _windows.Remove(window));
         }
     }
 
@@ -53,14 +53,7 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
         window.SetTitleBar(header);
 
         // Reset the custom title bar on close to release its GDI objects.
-        var titleBar = window.AppWindow.TitleBar;
-        window.Closed += OnClosed;
-
-        void OnClosed(object sender, WindowEventArgs args)
-        {
-            window.Closed -= OnClosed;
-            titleBar.ResetToDefault();
-        }
+        window.WhenClosed(window.AppWindow.TitleBar.ResetToDefault);
     }
 
     public static void MatchCaptionButtons(Window window, TitleBar header)
@@ -78,11 +71,11 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
         header.Loaded += UpdateButtons;
         header.ActualThemeChanged += UpdateButtons;
         // The header can receive a final theme change after the native window closes.
-        window.Closed += (_, _) =>
+        window.WhenClosed(() =>
         {
             header.Loaded -= UpdateButtons;
             header.ActualThemeChanged -= UpdateButtons;
-        };
+        });
     }
 
     public static void Apply(Window window, AppearanceSettings settings, LaunchTheme? theme)

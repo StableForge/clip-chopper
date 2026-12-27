@@ -43,7 +43,6 @@ public sealed partial class SettingsWindow : Window
         ShowEditorSettings();
         Saving.Initialize(preferences, () => AdvancedSaveRequested?.Invoke());
         preferences.ProfileSaved += Saving.ShowProfile;
-        Closed += (_, _) => preferences.ProfileSaved -= Saving.ShowProfile;
         PaneWidth.SelectionChanged += (_, _) => SaveEditorSettings();
         PreciseSeeking.SelectionChanged += (_, _) => SaveEditorSettings();
         StartupVolume.ValueChanged += (_, _) => SaveEditorSettings();
@@ -53,9 +52,18 @@ public sealed partial class SettingsWindow : Window
         UseMicaAlt.Toggled += (_, _) => SaveAppearance();
 
         Product.Text = AppConstants.DisplayName;
+        // x:Bind adds an Activated handler that keeps this window alive after close.
+        RepositoryLink.NavigateUri = ProjectLinks.Repository;
+        IssuesLink.NavigateUri = ProjectLinks.Issues;
+        LicenseLink.NavigateUri = ProjectLinks.License;
+        LicensesLink.NavigateUri = ProjectLinks.Licenses;
         ProductVersion.Text = updates.InstalledVersion is { } version ? $"Version {version}" : "Version unavailable";
         updates.Changed += ShowUpdates;
-        Closed += (_, _) => updates.Changed -= ShowUpdates;
+        this.WhenClosed(() =>
+        {
+            preferences.ProfileSaved -= Saving.ShowProfile;
+            updates.Changed -= ShowUpdates;
+        });
         ShowUpdates();
         ChannelChoice.SelectionChanged += (_, _) =>
         {
