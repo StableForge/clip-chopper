@@ -5,7 +5,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:local="using:ClipChopper.WinUIApp.Settings"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:configuration="using:ClipChopper.Configuration"
     xmlns:converters="using:CommunityToolkit.WinUI.Converters">
 
     <Window.SystemBackdrop>
@@ -167,14 +166,13 @@
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Project and support" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
-                            <HyperlinkButton Content="GitHub repository" NavigateUri="{x:Bind configuration:ProjectLinks.Repository}"/>
-                            <HyperlinkButton Content="Report an issue" NavigateUri="{x:Bind configuration:ProjectLinks.Issues}"/>
+                            <HyperlinkButton x:Name="RepositoryLink" Content="GitHub repository"/>
+                            <HyperlinkButton x:Name="IssuesLink" Content="Report an issue"/>
                         </StackPanel>
                         <StackPanel>
                             <TextBlock Text="Licenses" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                            <HyperlinkButton Content="MIT license" NavigateUri="{x:Bind configuration:ProjectLinks.License}"/>
-                            <HyperlinkButton Content="Third-party licenses"
-                                             NavigateUri="{x:Bind configuration:ProjectLinks.Licenses}"/>
+                            <HyperlinkButton x:Name="LicenseLink" Content="MIT license"/>
+                            <HyperlinkButton x:Name="LicensesLink" Content="Third-party licenses"/>
                         </StackPanel>
                     </StackPanel>
                 </Grid>

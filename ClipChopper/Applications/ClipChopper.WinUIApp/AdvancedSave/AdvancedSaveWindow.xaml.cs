@@ -57,13 +57,6 @@ public sealed partial class AdvancedSaveWindow : Window
             }
         };
         Draft.Changed += DraftChanged;
-        Closed += (_, _) =>
-        {
-            Draft.Changed -= DraftChanged;
-            _source = null;
-            _outputs = null;
-            _streams = null;
-        };
         SaveDefault.Click += (_, _) =>
         {
             if (Draft.Settings.EncoderError is { } error)
@@ -81,11 +74,17 @@ public sealed partial class AdvancedSaveWindow : Window
         Cancel.Click += (_, _) => Close();
         OutputPage.NameValidityChanged += (_, _) => UpdateActions();
         preferences.SavingChanged += SavingChanged;
-        Closed += (_, _) =>
+        this.WhenClosed(() =>
         {
+            Draft.Changed -= DraftChanged;
+            _source = null;
+            _outputs = null;
+            _streams = null;
             preferences.SavingChanged -= SavingChanged;
+            // Stop reacting to recording switches while WinUI releases this window.
+            AudioPage.DetachTracks();
             PreviewPage.Invalidate();
-        };
+        });
     }
 
     internal void ShowStatus(string message)
