@@ -19,6 +19,14 @@ public sealed class EditorWindowTests
     }
 
     [UiFact]
+    public void EditorProvidesSmallAndLargeWindowIcons()
+    {
+        using var settings = new TestSettingsFolder();
+        using var app = _clip.OpenInAppWithSettings(settings.Path, openClip: false, options: Unchanged);
+        Assert.True(WindowStyleReader.HasWindowIcons(app.Window.Properties.NativeWindowHandle.Value));
+    }
+
+    [UiFact]
     public void FirstLaunchFitsOneWorkArea()
     {
         using var settings = new TestSettingsFolder();

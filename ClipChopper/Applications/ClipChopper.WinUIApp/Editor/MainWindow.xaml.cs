@@ -233,7 +233,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
         this.ExtendsContentIntoTitleBar = true;
         this.SetTitleBar(DefaultTitleBar);
-        WindowAppearance.MatchCaptionButtons(this, DefaultTitleBar);
+        WindowAppearance.ConfigureTitleBar(this, DefaultTitleBar);
         _appearance = new WindowAppearance(settingsFile, user.Appearance, startup.Theme);
         _appearance.Attach(this);
         VideoSurface.Loaded += (_, _) => UpdateVideoBackground();
