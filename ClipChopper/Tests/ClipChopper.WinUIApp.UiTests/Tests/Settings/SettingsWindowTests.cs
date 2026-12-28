@@ -154,6 +154,22 @@ public sealed class SettingsWindowTests
     }
 
     [UiTheory]
+    [InlineData("GeneralTab", "PaneWidth")]
+    [InlineData("AboutTab", "ChannelChoice")]
+    public void SettingsStayInsideWindowWhenWidened(string tab, string control)
+    {
+        using var folder = new TestSettingsFolder();
+        using var app = _clip.OpenInAppWithSettings(folder.Path, openClip: false);
+        var page = app.OpenSettings();
+        page.Select(tab);
+        WaitFor(() => page.IsVisible(control));
+        page.Resize(1000, 640);
+        page.Capture($"settings-wide-{tab}");
+        var bounds = page.Find(control).BoundingRectangle;
+        Assert.True(page.Bounds.Contains(bounds), $"{control}: {bounds} outside {page.Bounds}");
+    }
+
+    [UiTheory]
     [ClassData(typeof(ThemeCases))]
     public void KeepsAboutAccessibleAcrossLayouts(LaunchTheme theme)
     {
