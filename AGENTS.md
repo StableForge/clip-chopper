@@ -24,7 +24,7 @@ dotnet test ClipChopper/Tests/ClipChopper.WinUIApp.UiTests -p:Platform=x64
 
 ## Branches and pull requests
 
-Use a `vvasilyev/` branch and target `master`. Open an issue first. Use Conventional Commits for issue and PR titles.
+Prefix your branch name with your own GitHub username (`<username>/`) and target `master`. Open an issue first. Use Conventional Commits for issue and PR titles.
 
 | Prefix             | `type:` label                                      |
 |--------------------|----------------------------------------------------|
