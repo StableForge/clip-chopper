@@ -42,140 +42,142 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <ScrollViewer x:Name="PageScroll">
-                <Grid Margin="24" MaxWidth="680">
-                    <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=GeneralTab, Converter={StaticResource PageVisibility}}">
-                        <TextBlock Text="General" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <StackPanel Spacing="8">
-                            <StackPanel Style="{StaticResource SaveCard}" Padding="16,10">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <TextBlock x:Name="WidthLabel" Text="Files pane width" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                    <ComboBox x:Name="PaneWidth" Grid.Column="1" MinWidth="104" AutomationProperties.LabeledBy="{Binding ElementName=WidthLabel}"
-                                              ToolTipService.ToolTip="The editor uses this width the next time it opens."/>
-                                </Grid>
-                            </StackPanel>
-                            <TextBlock Text="Preview at the default window width" TextWrapping="Wrap"
-                                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <Grid Height="44" BorderThickness="1" CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                  Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition x:Name="PreviewFiles" MinWidth="48"/>
-                                    <ColumnDefinition x:Name="PreviewPlayer"/>
-                                </Grid.ColumnDefinitions>
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderThickness="0,0,1,0"
-                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-                                    <TextBlock Text="Files" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                                </Border>
-                                <TextBlock x:Name="PlayerPreview" Grid.Column="1" Text="Player" HorizontalTextAlignment="Center"
-                                           VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                            </Grid>
-                        </StackPanel>
-                        <Button x:Name="ResetPreferences" Content="Reset to defaults" Click="ResetPreferences_Click"/>
-                        <StackPanel x:Name="Confirmation" Style="{StaticResource SaveCard}" Spacing="12" Visibility="Collapsed">
-                            <TextBlock Text="Reset all settings?" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="ResetDetails" TextWrapping="Wrap"
-                                       Text="This closes Advanced Save and restores your preferences, file names and Quick Save profile. Your videos, history and clip marks stay the same."/>
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" MaxWidth="280" HorizontalAlignment="Left">
-                                <Button x:Name="CancelReset" HorizontalAlignment="Stretch" Content="Cancel" Click="CancelReset_Click"/>
-                                <Button x:Name="ConfirmReset" Grid.Column="1" HorizontalAlignment="Stretch"
-                                        Style="{StaticResource AccentButtonStyle}" Content="Reset all" Click="ConfirmReset_Click"/>
-                            </Grid>
-                        </StackPanel>
-                        <TextBlock x:Name="ResetStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                    </StackPanel>
-
-                    <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=PlaybackTab, Converter={StaticResource PageVisibility}}">
-                        <TextBlock Text="Playback" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <StackPanel Style="{StaticResource SaveCard}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <StackPanel VerticalAlignment="Center" Spacing="4">
-                                    <TextBlock x:Name="SeekingLabel" Text="Precise seeking" TextWrapping="Wrap"/>
-                                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                                               Text="Auto uses precise jumps for short clips. Hold Shift to seek precisely on longer recordings."/>
+                <Border Padding="24">
+                    <Grid MaxWidth="680">
+                        <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=GeneralTab, Converter={StaticResource PageVisibility}}">
+                            <TextBlock Text="General" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                            <StackPanel Spacing="8">
+                                <StackPanel Style="{StaticResource SaveCard}" Padding="16,10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <TextBlock x:Name="WidthLabel" Text="Files pane width" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <ComboBox x:Name="PaneWidth" Grid.Column="1" MinWidth="104" AutomationProperties.LabeledBy="{Binding ElementName=WidthLabel}"
+                                                  ToolTipService.ToolTip="The editor uses this width the next time it opens."/>
+                                    </Grid>
                                 </StackPanel>
-                                <ComboBox x:Name="PreciseSeeking" Grid.Column="1" MinWidth="104" VerticalAlignment="Center"
-                                          AutomationProperties.LabeledBy="{Binding ElementName=SeekingLabel}"/>
-                            </Grid>
-                        </StackPanel>
-                        <StackPanel Style="{StaticResource SaveCard}" Padding="16,10">
-                            <Grid ColumnDefinitions="*,*,42" ColumnSpacing="8">
-                                <TextBlock x:Name="VolumeLabel" Text="Startup volume" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                <Slider x:Name="StartupVolume" Grid.Column="1" VerticalAlignment="Center"
-                                        AutomationProperties.LabeledBy="{Binding ElementName=VolumeLabel}"
-                                        ToolTipService.ToolTip="This affects playback only. Exported audio stays the same."/>
-                                <TextBlock x:Name="VolumeLevel" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=AppearanceTab, Converter={StaticResource PageVisibility}}">
-                        <TextBlock Text="Appearance" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <StackPanel Spacing="8">
-                            <StackPanel Style="{StaticResource SaveCard}">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <TextBlock x:Name="ThemeLabel" Text="App theme" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                    <ComboBox x:Name="ThemeChoice" Grid.Column="1" MinWidth="112"
-                                              AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}"/>
+                                <TextBlock Text="Preview at the default window width" TextWrapping="Wrap"
+                                           Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                <Grid Height="44" BorderThickness="1" CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                      Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition x:Name="PreviewFiles" MinWidth="48"/>
+                                        <ColumnDefinition x:Name="PreviewPlayer"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderThickness="0,0,1,0"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                                        <TextBlock Text="Files" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"/>
+                                    </Border>
+                                    <TextBlock x:Name="PlayerPreview" Grid.Column="1" Text="Player" HorizontalTextAlignment="Center"
+                                               VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"/>
                                 </Grid>
                             </StackPanel>
+                            <Button x:Name="ResetPreferences" Content="Reset to defaults" Click="ResetPreferences_Click"/>
+                            <StackPanel x:Name="Confirmation" Style="{StaticResource SaveCard}" Spacing="12" Visibility="Collapsed">
+                                <TextBlock Text="Reset all settings?" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="ResetDetails" TextWrapping="Wrap"
+                                           Text="This closes Advanced Save and restores your preferences, file names and Quick Save profile. Your videos, history and clip marks stay the same."/>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" MaxWidth="280" HorizontalAlignment="Left">
+                                    <Button x:Name="CancelReset" HorizontalAlignment="Stretch" Content="Cancel" Click="CancelReset_Click"/>
+                                    <Button x:Name="ConfirmReset" Grid.Column="1" HorizontalAlignment="Stretch"
+                                            Style="{StaticResource AccentButtonStyle}" Content="Reset all" Click="ConfirmReset_Click"/>
+                                </Grid>
+                            </StackPanel>
+                            <TextBlock x:Name="ResetStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=PlaybackTab, Converter={StaticResource PageVisibility}}">
+                            <TextBlock Text="Playback" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                             <StackPanel Style="{StaticResource SaveCard}">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <StackPanel Spacing="4" VerticalAlignment="Center">
-                                        <TextBlock x:Name="MicaLabel" Text="Mica Alt" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                                        <TextBlock Text="Use a stronger desktop tint when Windows allows transparency." TextWrapping="Wrap"
-                                                   Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                    <StackPanel VerticalAlignment="Center" Spacing="4">
+                                        <TextBlock x:Name="SeekingLabel" Text="Precise seeking" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                                                   Text="Auto uses precise jumps for short clips. Hold Shift to seek precisely on longer recordings."/>
                                     </StackPanel>
-                                    <ToggleSwitch x:Name="UseMicaAlt" Grid.Column="1" MinWidth="112" VerticalAlignment="Center"
-                                                  AutomationProperties.LabeledBy="{Binding ElementName=MicaLabel}"/>
+                                    <ComboBox x:Name="PreciseSeeking" Grid.Column="1" MinWidth="104" VerticalAlignment="Center"
+                                              AutomationProperties.LabeledBy="{Binding ElementName=SeekingLabel}"/>
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource SaveCard}" Padding="16,10">
+                                <Grid ColumnDefinitions="*,*,42" ColumnSpacing="8">
+                                    <TextBlock x:Name="VolumeLabel" Text="Startup volume" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <Slider x:Name="StartupVolume" Grid.Column="1" VerticalAlignment="Center"
+                                            AutomationProperties.LabeledBy="{Binding ElementName=VolumeLabel}"
+                                            ToolTipService.ToolTip="This affects playback only. Exported audio stays the same."/>
+                                    <TextBlock x:Name="VolumeLevel" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                             </StackPanel>
                         </StackPanel>
-                    </StackPanel>
 
-                    <local:SavingPage x:Name="Saving" Visibility="{Binding IsSelected, ElementName=SavingTab, Converter={StaticResource PageVisibility}}"/>
-
-                    <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=AboutTab, Converter={StaticResource PageVisibility}}">
-                        <TextBlock Text="About" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                            <Image Source="/Assets/icon.ico" Width="56" Height="56" AutomationProperties.AccessibilityView="Raw"/>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                                <TextBlock x:Name="Product" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
-                                <TextBlock x:Name="ProductVersion" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                        <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=AppearanceTab, Converter={StaticResource PageVisibility}}">
+                            <TextBlock Text="Appearance" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                            <StackPanel Spacing="8">
+                                <StackPanel Style="{StaticResource SaveCard}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <TextBlock x:Name="ThemeLabel" Text="App theme" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <ComboBox x:Name="ThemeChoice" Grid.Column="1" MinWidth="112"
+                                                  AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}"/>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Style="{StaticResource SaveCard}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock x:Name="MicaLabel" Text="Mica Alt" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                                            <TextBlock Text="Use a stronger desktop tint when Windows allows transparency." TextWrapping="Wrap"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="UseMicaAlt" Grid.Column="1" MinWidth="112" VerticalAlignment="Center"
+                                                      AutomationProperties.LabeledBy="{Binding ElementName=MicaLabel}"/>
+                                    </Grid>
+                                </StackPanel>
                             </StackPanel>
-                        </Grid>
-                        <StackPanel Style="{StaticResource SaveCard}" Padding="16,10">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <TextBlock x:Name="ChannelLabel" Text="Release channel" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                <ComboBox x:Name="ChannelChoice" Grid.Column="1" MinWidth="130" AutomationProperties.LabeledBy="{Binding ElementName=ChannelLabel}">
-                                    <x:String>Stable</x:String>
-                                    <x:String>Pre-release</x:String>
-                                </ComboBox>
+                        </StackPanel>
+
+                        <local:SavingPage x:Name="Saving" Visibility="{Binding IsSelected, ElementName=SavingTab, Converter={StaticResource PageVisibility}}"/>
+
+                        <StackPanel Spacing="16" Visibility="{Binding IsSelected, ElementName=AboutTab, Converter={StaticResource PageVisibility}}">
+                            <TextBlock Text="About" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <Image Source="/Assets/icon.ico" Width="56" Height="56" AutomationProperties.AccessibilityView="Raw"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                    <TextBlock x:Name="Product" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="ProductVersion" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                                </StackPanel>
                             </Grid>
-                            <Button x:Name="CheckUpdates" Content="Check for updates" Click="CheckUpdates_Click"/>
-                            <CheckBox x:Name="DailyUpdates" Content="Check GitHub daily" Click="DailyUpdates_Click"
-                                      ToolTipService.ToolTip="Preview builds check automatically only on Pre-release."/>
-                            <TextBlock x:Name="UpdateStatusText" TextWrapping="Wrap" Visibility="Collapsed"
-                                       AutomationProperties.LiveSetting="Polite"/>
-                            <StackPanel x:Name="ReleaseActions" Orientation="Horizontal" Visibility="Collapsed" Spacing="8">
-                                <HyperlinkButton x:Name="ViewRelease" Content="View release"/>
-                                <Button x:Name="DismissUpdate" Content="Dismiss" Click="DismissUpdate_Click"/>
+                            <StackPanel Style="{StaticResource SaveCard}" Padding="16,10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock x:Name="ChannelLabel" Text="Release channel" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <ComboBox x:Name="ChannelChoice" Grid.Column="1" MinWidth="130" AutomationProperties.LabeledBy="{Binding ElementName=ChannelLabel}">
+                                        <x:String>Stable</x:String>
+                                        <x:String>Pre-release</x:String>
+                                    </ComboBox>
+                                </Grid>
+                                <Button x:Name="CheckUpdates" Content="Check for updates" Click="CheckUpdates_Click"/>
+                                <CheckBox x:Name="DailyUpdates" Content="Check GitHub daily" Click="DailyUpdates_Click"
+                                          ToolTipService.ToolTip="Preview builds check automatically only on Pre-release."/>
+                                <TextBlock x:Name="UpdateStatusText" TextWrapping="Wrap" Visibility="Collapsed"
+                                           AutomationProperties.LiveSetting="Polite"/>
+                                <StackPanel x:Name="ReleaseActions" Orientation="Horizontal" Visibility="Collapsed" Spacing="8">
+                                    <HyperlinkButton x:Name="ViewRelease" Content="View release"/>
+                                    <Button x:Name="DismissUpdate" Content="Dismiss" Click="DismissUpdate_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource SaveCard}">
+                                <TextBlock Text="Authors" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                                <TextBlock x:Name="Authors" Text="Valery Kirichenko and Vasily Vasilyev" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Project and support" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+                                <HyperlinkButton x:Name="RepositoryLink" Content="GitHub repository"/>
+                                <HyperlinkButton x:Name="IssuesLink" Content="Report an issue"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Licenses" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                                <HyperlinkButton x:Name="LicenseLink" Content="MIT license"/>
+                                <HyperlinkButton x:Name="LicensesLink" Content="Third-party licenses"/>
                             </StackPanel>
                         </StackPanel>
-                        <StackPanel Style="{StaticResource SaveCard}">
-                            <TextBlock Text="Authors" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                            <TextBlock x:Name="Authors" Text="Valery Kirichenko and Vasily Vasilyev" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock Text="Project and support" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
-                            <HyperlinkButton x:Name="RepositoryLink" Content="GitHub repository"/>
-                            <HyperlinkButton x:Name="IssuesLink" Content="Report an issue"/>
-                        </StackPanel>
-                        <StackPanel>
-                            <TextBlock Text="Licenses" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                            <HyperlinkButton x:Name="LicenseLink" Content="MIT license"/>
-                            <HyperlinkButton x:Name="LicensesLink" Content="Third-party licenses"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Grid>
+                    </Grid>
+                </Border>
             </ScrollViewer>
         </NavigationView>
         <TextBlock x:Name="SaveError" Grid.Row="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
