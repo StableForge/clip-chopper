@@ -10,6 +10,7 @@ using ClipChopper.Configuration;
 using ClipChopper.Logging;
 using ClipChopper.WinUIApp.AdvancedSave;
 using ClipChopper.WinUIApp.Export;
+using ClipChopper.WinUIApp.Interop;
 using ClipChopper.WinUIApp.Settings;
 using ClipChopper.WinUIApp.Startup;
 using ClipChopper.WinUIApp.Updates;
@@ -1342,6 +1343,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ShowSecondaryWindow(Window window, int width, int height)
     {
+        WindowIcons.Share(this, window);
         _appearance.Attach(window);
         SecondaryWindowPlacement.PlaceOnDisplay(
             window.AppWindow,

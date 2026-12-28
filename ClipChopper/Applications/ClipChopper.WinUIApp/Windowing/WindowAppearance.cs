@@ -49,7 +49,7 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
     public static void SetSecondaryTitleBar(Window window, TitleBar header)
     {
         header.Title = window.Title;
-        ConfigureTitleBar(window, header);
+        MatchCaptionButtons(window, header);
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(header);
 
@@ -61,6 +61,11 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
     {
         window.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "icon.ico"));
 
+        MatchCaptionButtons(window, header);
+    }
+
+    private static void MatchCaptionButtons(Window window, TitleBar header)
+    {
         // Windows can use the desktop color for inactive captions even with an explicit app theme.
         void UpdateButtons(object sender, object args)
         {

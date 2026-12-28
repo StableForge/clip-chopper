@@ -9,7 +9,7 @@ namespace ClipChopper.WinUIApp.UiTests.Tests.Settings;
 [Collection("UI")]
 public sealed class SecondaryWindowTests
 {
-    private const int Openings = 5;
+    private const int Openings = 64;
     private readonly TestClipFixture _clip;
 
     public SecondaryWindowTests(TestClipFixture clip)
@@ -22,8 +22,9 @@ public sealed class SecondaryWindowTests
     [InlineData(true)]
     public void ClosedWindowsReleaseTheirDrawingObjects(bool advancedSave)
     {
-        // Allow one window to finish closing. The leak kept about 40 objects per window.
+        // Allow one window to finish closing, but catch even one retained object per opening.
         const int allowedGrowth = 60;
+        var name = advancedSave ? "Advanced Save" : "Settings";
         using var folder = new TestSettingsFolder();
         using var app = _clip.OpenInAppWithSettings(folder.Path);
         Close(Open(app, advancedSave));
@@ -31,7 +32,9 @@ public sealed class SecondaryWindowTests
 
         for (var opening = 0; opening < Openings; opening++)
         {
-            Close(Open(app, advancedSave));
+            var handle = Open(app, advancedSave);
+            Assert.True(WindowStyleReader.HasWindowIcons(handle), $"{name} is missing a small or large window icon.");
+            Close(handle);
         }
 
         long growth = 0;
@@ -45,7 +48,6 @@ public sealed class SecondaryWindowTests
             UiTiming.PollInterval,
             throwOnTimeout: false
         );
-        var name = advancedSave ? "Advanced Save" : "Settings";
         RunSafety.Record($"GDI object count changed by {growth} after closing {name} {Openings} times.");
         Assert.True(released.Result, $"The editor kept {growth} drawing objects after {Openings} closed windows.");
     }
