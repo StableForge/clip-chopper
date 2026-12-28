@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using ClipChopper.Configuration;
 using ClipChopper.WinUIApp.CommandLine;
@@ -48,7 +49,7 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
     public static void SetSecondaryTitleBar(Window window, TitleBar header)
     {
         header.Title = window.Title;
-        MatchCaptionButtons(window, header);
+        ConfigureTitleBar(window, header);
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(header);
 
@@ -56,8 +57,10 @@ internal sealed class WindowAppearance(SettingsFile file, AppearanceSettings ini
         window.WhenClosed(window.AppWindow.TitleBar.ResetToDefault);
     }
 
-    public static void MatchCaptionButtons(Window window, TitleBar header)
+    public static void ConfigureTitleBar(Window window, TitleBar header)
     {
+        window.AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "icon.ico"));
+
         // Windows can use the desktop color for inactive captions even with an explicit app theme.
         void UpdateButtons(object sender, object args)
         {

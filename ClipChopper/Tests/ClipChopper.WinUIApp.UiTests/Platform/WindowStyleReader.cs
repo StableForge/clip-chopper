@@ -7,6 +7,13 @@ namespace ClipChopper.WinUIApp.UiTests.Platform;
 
 internal static class WindowStyleReader
 {
+    public static bool HasWindowIcons(IntPtr windowHandle)
+    {
+        var window = (HWND) windowHandle;
+        return PInvoke.SendMessage(window, PInvoke.WM_GETICON, (WPARAM) PInvoke.ICON_SMALL, default).Value != 0
+            && PInvoke.SendMessage(window, PInvoke.WM_GETICON, (WPARAM) PInvoke.ICON_BIG, default).Value != 0;
+    }
+
     public static bool IsMinimized(IntPtr windowHandle)
     {
         return PInvoke.IsIconic((HWND) windowHandle);
