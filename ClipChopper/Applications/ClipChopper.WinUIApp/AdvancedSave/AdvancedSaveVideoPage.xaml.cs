@@ -13,6 +13,7 @@ using ClipChopper.Editing.Planning;
 using ClipChopper.WinUIApp.Formatting;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.System;
 
 namespace ClipChopper.WinUIApp.AdvancedSave;
 
@@ -78,7 +79,11 @@ public sealed partial class AdvancedSaveVideoPage : Page
 
         void UpdateValues()
         {
-            draft.SetVideo(draft.Settings.Video.WithValues(Resolution.Text, FrameRate.Text, Bitrate.Text));
+            var video = draft.Settings.Video.WithValues(Resolution.Text, FrameRate.Text, Bitrate.Text);
+            if (video != draft.Settings.Video)
+            {
+                draft.SetVideo(video);
+            }
         }
     }
 
@@ -135,14 +140,34 @@ public sealed partial class AdvancedSaveVideoPage : Page
         {
             box.Loaded -= Initialize;
             box.Text = selected?.ToString(CultureInfo.InvariantCulture) ?? VideoSettings.Source;
-            var editing = false;
-            box.GotFocus += (_, _) => editing = true;
-            box.LostFocus += (_, _) => editing = false;
+            // WinUI writes the selected preset over the text, also when the list closes.
+            string? typedInOpenList = null;
+            box.PreviewKeyDown += (_, args) =>
+            {
+                // Escape discards the typed text.
+                if (args.Key == VirtualKey.Escape)
+                {
+                    typedInOpenList = null;
+                }
+            };
+            // This callback runs after WinUI writes the preset for a closed list.
+            box.RegisterPropertyChangedCallback(ComboBox.IsDropDownOpenProperty, (_, _) => typedInOpenList = null);
             box.RegisterPropertyChangedCallback(ComboBox.TextProperty, (_, _) =>
             {
-                // WinUI can complete a prefix on commit even with text search disabled.
-                // An empty editor also needs to clear the previous display text.
-                if ((editing || box.Text.Length == 0) && !box.IsDropDownOpen && box.SelectedItem as string != box.Text)
+                var custom = box.SelectedItem as string != box.Text;
+                if (box.IsDropDownOpen)
+                {
+                    // The arrow keys also write presets into the text before the user confirms one.
+                    typedInOpenList = custom && !box.Items.Contains(box.Text) ? box.Text : null;
+                }
+                else if (typedInOpenList is { } typed)
+                {
+                    // The list still closes here. Restore the text after this event and skip the preset.
+                    typedInOpenList = null;
+                    box.DispatcherQueue.TryEnqueue(() => box.SelectedItem = typed);
+                    return;
+                }
+                else if (custom)
                 {
                     box.SelectedItem = box.Text;
                 }
