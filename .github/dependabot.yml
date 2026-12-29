@@ -2,11 +2,20 @@
 version: 2
 
 updates:
-  # One pull request for each NuGet package.
+  # One pull request for each NuGet package, and one for all Microsoft.Extensions packages.
   - package-ecosystem: "nuget"
     directory: "/ClipChopper"
     schedule:
       interval: "monthly"
+    groups:
+      microsoft-extensions:
+        patterns:
+          - "Microsoft.Extensions.*"
+    # These packages follow the .NET version of the app. Raise the major version only together with it.
+    ignore:
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types:
+          - "version-update:semver-major"
     commit-message:
       prefix: "chore(deps)"
     labels:

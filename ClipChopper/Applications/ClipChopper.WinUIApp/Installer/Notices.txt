@@ -44,17 +44,17 @@ FlyleafLib/3.12.9
 FlyleafLib.Controls.WinUI/1.6.0
 Instances/3.1.0
 MediaInfo.Core.Native/26.10.0
-Microsoft.Extensions.Configuration/10.0.12
-Microsoft.Extensions.Configuration.Abstractions/10.0.12
-Microsoft.Extensions.Configuration.Binder/10.0.12
-Microsoft.Extensions.Configuration.FileExtensions/10.0.12
-Microsoft.Extensions.Configuration.Json/10.0.12
+Microsoft.Extensions.Configuration/10.0.16
+Microsoft.Extensions.Configuration.Abstractions/10.0.16
+Microsoft.Extensions.Configuration.Binder/10.0.16
+Microsoft.Extensions.Configuration.FileExtensions/10.0.16
+Microsoft.Extensions.Configuration.Json/10.0.16
 Microsoft.Extensions.DependencyInjection.Abstractions/10.0.12
-Microsoft.Extensions.FileProviders.Abstractions/10.0.12
-Microsoft.Extensions.FileProviders.Physical/10.0.12
-Microsoft.Extensions.FileSystemGlobbing/10.0.12
+Microsoft.Extensions.FileProviders.Abstractions/10.0.16
+Microsoft.Extensions.FileProviders.Physical/10.0.16
+Microsoft.Extensions.FileSystemGlobbing/10.0.16
 Microsoft.Extensions.Logging.Abstractions/10.0.12
-Microsoft.Extensions.Primitives/10.0.12
+Microsoft.Extensions.Primitives/10.0.16
 Semver/3.0.0
 SharpGen.Runtime/2.4.2-beta
 SharpGen.Runtime.COM/2.4.2-beta
@@ -975,7 +975,7 @@ https://github.com/libssh2/libssh2/blob/bcef4a03ee3cb4d87a37953257471cb9c47e988b
  */
 
 dotnet
-https://github.com/dotnet/runtime/blob/v10.0.12/LICENSE.TXT
+https://github.com/dotnet/runtime/blob/v10.0.16/LICENSE.TXT
 
 The MIT License (MIT)
 
