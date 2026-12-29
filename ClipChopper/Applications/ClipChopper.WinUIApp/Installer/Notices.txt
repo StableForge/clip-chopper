@@ -10,7 +10,7 @@ These libraries are separate DLLs. You may replace them with compatible
 modified versions and reverse engineer the application to debug those
 modifications. The GNU LGPL and GNU GPL appear below.
 Source archives for the revisions in the package metadata:
-https://github.com/SuRGeoNix/Flyleaf/archive/3c6992cc19965e63fa53d48cb57ff85b6640f9b5.zip
+https://github.com/SuRGeoNix/Flyleaf/archive/67849e5cd5e706406a1321da816e0055000b7ea8.zip
 https://github.com/SuRGeoNix/Flyleaf/archive/477dd4633a5e60180bca79d3669db504e4a5c4d6.zip
 
 Flyleaf.FFmpeg.ABI is a separate MIT package by SuRGeoNix.
@@ -40,7 +40,7 @@ runtimepack.Microsoft.Windows.SDK.NET.Ref/10.0.22621.87
 FFMpegCore/6.0.0
 FluentValidation/12.2.0
 Flyleaf.FFmpeg.ABI/9.0.0
-FlyleafLib/3.12.9
+FlyleafLib/3.12.11
 FlyleafLib.Controls.WinUI/1.6.0
 Instances/3.1.0
 MediaInfo.Core.Native/26.10.0
@@ -352,7 +352,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 
 Flyleaf
-https://github.com/SuRGeoNix/Flyleaf/blob/3c6992cc19965e63fa53d48cb57ff85b6640f9b5/LICENSE.txt
+https://github.com/SuRGeoNix/Flyleaf/blob/67849e5cd5e706406a1321da816e0055000b7ea8/LICENSE.txt
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
