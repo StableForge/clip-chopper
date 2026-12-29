@@ -10,7 +10,7 @@ These libraries are separate DLLs. You may replace them with compatible
 modified versions and reverse engineer the application to debug those
 modifications. The GNU LGPL and GNU GPL appear below.
 Source archives for the revisions in the package metadata:
-https://github.com/SuRGeoNix/Flyleaf/archive/3c6992cc19965e63fa53d48cb57ff85b6640f9b5.zip
+https://github.com/SuRGeoNix/Flyleaf/archive/67849e5cd5e706406a1321da816e0055000b7ea8.zip
 https://github.com/SuRGeoNix/Flyleaf/archive/477dd4633a5e60180bca79d3669db504e4a5c4d6.zip
 
 Flyleaf.FFmpeg.ABI is a separate MIT package by SuRGeoNix.
@@ -58,21 +58,21 @@ runtimepack.Microsoft.Windows.SDK.NET.Ref/10.0.22621.87
 FFMpegCore/6.0.0
 FluentValidation/12.2.0
 Flyleaf.FFmpeg.ABI/9.0.0
-FlyleafLib/3.12.9
+FlyleafLib/3.12.11
 FlyleafLib.Controls.WinUI/1.6.0
 Instances/3.1.0
 MediaInfo.Core.Native/26.12.0
-Microsoft.Extensions.Configuration/10.0.12
-Microsoft.Extensions.Configuration.Abstractions/10.0.12
-Microsoft.Extensions.Configuration.Binder/10.0.12
-Microsoft.Extensions.Configuration.FileExtensions/10.0.12
-Microsoft.Extensions.Configuration.Json/10.0.12
+Microsoft.Extensions.Configuration/10.0.16
+Microsoft.Extensions.Configuration.Abstractions/10.0.16
+Microsoft.Extensions.Configuration.Binder/10.0.16
+Microsoft.Extensions.Configuration.FileExtensions/10.0.16
+Microsoft.Extensions.Configuration.Json/10.0.16
 Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16
-Microsoft.Extensions.FileProviders.Abstractions/10.0.12
-Microsoft.Extensions.FileProviders.Physical/10.0.12
-Microsoft.Extensions.FileSystemGlobbing/10.0.12
+Microsoft.Extensions.FileProviders.Abstractions/10.0.16
+Microsoft.Extensions.FileProviders.Physical/10.0.16
+Microsoft.Extensions.FileSystemGlobbing/10.0.16
 Microsoft.Extensions.Logging.Abstractions/10.0.16
-Microsoft.Extensions.Primitives/10.0.12
+Microsoft.Extensions.Primitives/10.0.16
 Semver/3.0.0
 SharpGen.Runtime/2.4.2-beta
 SharpGen.Runtime.COM/2.4.2-beta
@@ -370,7 +370,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 
 Flyleaf
-https://github.com/SuRGeoNix/Flyleaf/blob/3c6992cc19965e63fa53d48cb57ff85b6640f9b5/LICENSE.txt
+https://github.com/SuRGeoNix/Flyleaf/blob/67849e5cd5e706406a1321da816e0055000b7ea8/LICENSE.txt
 
 GNU LESSER GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -993,7 +993,7 @@ https://github.com/libssh2/libssh2/blob/bcef4a03ee3cb4d87a37953257471cb9c47e988b
  */
 
 dotnet
-https://github.com/dotnet/runtime/blob/v10.0.12/LICENSE.TXT
+https://github.com/dotnet/runtime/blob/v10.0.16/LICENSE.TXT
 
 The MIT License (MIT)
 
