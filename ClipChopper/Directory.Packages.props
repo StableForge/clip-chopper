@@ -12,7 +12,7 @@
     <PackageVersion Include="FlaUI.Core" Version="5.0.0" />
     <PackageVersion Include="FlaUI.UIA3" Version="5.0.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
-    <PackageVersion Include="FlyleafLib" Version="3.12.9" />
+    <PackageVersion Include="FlyleafLib" Version="3.12.11" />
     <PackageVersion Include="FlyleafLib.Controls.WinUI" Version="1.6.0" />
     <PackageVersion Include="MediaInfo.Wrapper.Core" Version="26.10.0" />
     <PackageVersion Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.6" />
