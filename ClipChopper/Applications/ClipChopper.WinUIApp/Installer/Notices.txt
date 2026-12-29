@@ -19,12 +19,25 @@ Native FFmpeg tools and libraries are not part of this installer.
 This product uses MediaInfo library, Copyright (c) 2002-2025 MediaArea.net SARL.
 https://mediaarea.net/MediaInfo
 MediaInfo.Core.Native includes OpenSSL, curl, libssh2 and Brotli on Windows.
+libmediainfo.dll also contains ZenLib, zlib, nghttp2, Zstandard and libmms.
 The Apache license below covers OpenSSL as well as FluentValidation.
 Copyright (c) 1998-2026 The OpenSSL Project Authors
 Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson
-https://github.com/openssl/openssl/blob/openssl-4.0.3/LICENSE.txt
+https://github.com/openssl/openssl/blob/openssl-4.1.1/LICENSE.txt
 The MediaInfo notices include third-party code from its source tree.
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/License.html
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/License.html
+
+libmms 0.6.4 is a static part of libmediainfo.dll.
+Copyright (C) 2002-2004 the xine project
+Copyright (C) 2004-2012 the libmms project
+GNU Library General Public License version 2 or any later version.
+Clip Chopper uses it under the GNU LGPL version 3, which appears below.
+You may replace libmediainfo.dll with a compatible build that contains a
+modified libmms, and reverse engineer the application to debug it.
+Source archives of libmms and of the library that contains it:
+https://sourceforge.net/projects/libmms/files/libmms/0.6.4/libmms-0.6.4.tar.gz
+https://github.com/MediaArea/MediaInfoLib/archive/refs/tags/v26.12.zip
+https://github.com/MediaArea/ZenLib/archive/refs/tags/v0.4.42.zip
 
 Windows SDK .NET references and WinRT.Runtime
 Copyright (c) Microsoft Corporation. All rights reserved.
@@ -43,17 +56,17 @@ Flyleaf.FFmpeg.ABI/9.0.0
 FlyleafLib/3.12.9
 FlyleafLib.Controls.WinUI/1.6.0
 Instances/3.1.0
-MediaInfo.Core.Native/26.10.0
+MediaInfo.Core.Native/26.12.0
 Microsoft.Extensions.Configuration/10.0.12
 Microsoft.Extensions.Configuration.Abstractions/10.0.12
 Microsoft.Extensions.Configuration.Binder/10.0.12
 Microsoft.Extensions.Configuration.FileExtensions/10.0.12
 Microsoft.Extensions.Configuration.Json/10.0.12
-Microsoft.Extensions.DependencyInjection.Abstractions/10.0.12
+Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16
 Microsoft.Extensions.FileProviders.Abstractions/10.0.12
 Microsoft.Extensions.FileProviders.Physical/10.0.12
 Microsoft.Extensions.FileSystemGlobbing/10.0.12
-Microsoft.Extensions.Logging.Abstractions/10.0.12
+Microsoft.Extensions.Logging.Abstractions/10.0.16
 Microsoft.Extensions.Primitives/10.0.12
 Semver/3.0.0
 SharpGen.Runtime/2.4.2-beta
@@ -621,7 +634,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 MediaInfo
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/LICENSE
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/LICENSE
 
 BSD 2-Clause License
 
@@ -886,7 +899,7 @@ You should also get your employer (if you work as a programmer) or school, if an
 The GNU General Public License does not permit incorporating your program into proprietary programs. If your program is a subroutine library, you may consider it more useful to permit linking proprietary applications with the library. If this is what you want to do, use the GNU Lesser General Public License instead of this License. But first, please read <https://www.gnu.org/philosophy/why-not-lgpl.html>.
 
 Brotli
-https://github.com/google/brotli/blob/v1.2.1/LICENSE
+https://github.com/google/brotli/blob/v1.2.0/LICENSE
 
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
 
@@ -909,7 +922,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 curl
-https://github.com/curl/curl/blob/curl-8_22_0/COPYING
+https://github.com/curl/curl/blob/master/COPYING
 
 COPYRIGHT AND PERMISSION NOTICE
 
@@ -1002,9 +1015,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ZenLib
-https://github.com/MediaArea/ZenLib/blob/v0.4.41/License.txt
+https://github.com/MediaArea/ZenLib/blob/v0.4.42/License.txt
 
-Copyright (c) 2002-2020 MediaArea.net SARL. All rights reserved.
+Copyright (c) 2002-2025 MediaArea.net SARL. All rights reserved.
 
 This software is provided 'as-is', without any express or implied
 warranty.  In no event will the authors be held liable for any damages
@@ -1023,7 +1036,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 zlib
-https://github.com/madler/zlib/blob/v1.3.2/LICENSE
+https://github.com/madler/zlib/blob/v1.4/LICENSE
 
 Copyright notice:
 
@@ -1048,8 +1061,69 @@ Copyright notice:
   Jean-loup Gailly        Mark Adler
   jloup@gzip.org          madler@alumni.caltech.edu
 
+nghttp2
+https://github.com/nghttp2/nghttp2/blob/v1.72.0/COPYING
+
+The MIT License
+
+Copyright (c) 2012, 2014, 2015, 2016 Tatsuhiro Tsujikawa
+Copyright (c) 2012, 2014, 2015, 2016 nghttp2 contributors
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Zstandard
+https://github.com/facebook/zstd/blob/v1.6.0/LICENSE
+
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 aes-gladman
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/aes-gladman/aescrypt.c
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/aes-gladman/aescrypt.c
 
 /*
 ---------------------------------------------------------------------------
@@ -1072,7 +1146,7 @@ Issue Date: 20/12/2007
 */
 
 sha1-gladman
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/sha1-gladman/sha1.c
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/sha1-gladman/sha1.c
 
 /*
 ---------------------------------------------------------------------------
@@ -1095,7 +1169,7 @@ Issue Date: 20/12/2007
 */
 
 hmac-gladman
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/hmac-gladman/hmac.c
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/hmac-gladman/hmac.c
 
 /*
  ---------------------------------------------------------------------------
@@ -1132,7 +1206,7 @@ https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/hmac-gla
 */
 
 tfsxml
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/tfsxml/tfsxml.c
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/tfsxml/tfsxml.c
 
 /* Copyright (c) MediaArea.net SARL
 
@@ -1158,34 +1232,8 @@ SOFTWARE.
 
 */
 
-tinyxml2
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/tinyxml2/tinyxml2.cpp
-
-/*
-Original code by Lee Thomason (www.grinninglizard.com)
-
-This software is provided 'as-is', without any express or implied
-warranty. In no event will the authors be held liable for any
-damages arising from the use of this software.
-
-Permission is granted to anyone to use this software for any
-purpose, including commercial applications, and to alter it and
-redistribute it freely, subject to the following restrictions:
-
-1. The origin of this software must not be misrepresented; you must
-not claim that you wrote the original software. If you use this
-software in a product, an acknowledgment in the product documentation
-would be appreciated but is not required.
-
-2. Altered source versions must be plainly marked as such, and
-must not be misrepresented as being the original software.
-
-3. This notice may not be removed or altered from any source
-distribution.
-*/
-
 fmt
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/fmt/format.h
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/fmt/format.h
 
 /*
   Formatting library for C++
@@ -1220,7 +1268,7 @@ https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/fmt/form
  */
 
 md5
-https://github.com/MediaArea/MediaInfoLib/blob/v26.10/Source/ThirdParty/md5/md5.c
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/md5/md5.c
 
 /*
  * This code implements the MD5 message-digest algorithm.

@@ -49,6 +49,12 @@ public sealed class ClipOpenState
         }
 
         var metadata = await read.ConfigureAwait(false);
+        // MediaInfo can split one E-AC-3 stream into programs. Positions then no longer identify a track.
+        if (metadata.Length > streamIndices.Count)
+        {
+            metadata = [];
+        }
+
         return new AudioTrackNames(this, version, metadata);
     }
 }
