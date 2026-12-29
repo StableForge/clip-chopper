@@ -19,7 +19,8 @@ Native FFmpeg tools and libraries are not part of this installer.
 This product uses MediaInfo library, Copyright (c) 2002-2025 MediaArea.net SARL.
 https://mediaarea.net/MediaInfo
 MediaInfo.Core.Native includes OpenSSL, curl, libssh2 and Brotli on Windows.
-libmediainfo.dll also contains ZenLib, zlib, nghttp2, Zstandard and libmms.
+libmediainfo.dll also contains ZenLib, zlib and libmms. libcurl.dll also
+contains zlib, nghttp2 and Zstandard.
 The Apache license below covers OpenSSL as well as FluentValidation.
 Copyright (c) 1998-2026 The OpenSSL Project Authors
 Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson
@@ -28,8 +29,12 @@ The MediaInfo notices include third-party code from its source tree.
 https://github.com/MediaArea/MediaInfoLib/blob/v26.12/License.html
 
 libmms 0.6.4 is a static part of libmediainfo.dll.
-Copyright (C) 2002-2004 the xine project
-Copyright (C) 2004-2012 the libmms project
+Copyright (C) 2000-2004 the xine project
+Copyright (C) 2004-2014 the libmms project
+Copyright (C) 2000-2003 David Helder, David Bolcsfoldi, Eric Williams
+Copyright (C) 2000, 2001 Gerard Lantau
+Copyright (C) 2004 Maciej Katafiasz
+Copyright (C) 2007-2011 Hans de Goede
 GNU Library General Public License version 2 or any later version.
 Clip Chopper uses it under the GNU LGPL version 3, which appears below.
 You may replace libmediainfo.dll with a compatible build that contains a
@@ -1147,6 +1152,29 @@ Issue Date: 20/12/2007
 
 sha1-gladman
 https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/sha1-gladman/sha1.c
+
+/*
+---------------------------------------------------------------------------
+Copyright (c) 1998-2010, Brian Gladman, Worcester, UK. All rights reserved.
+
+The redistribution and use of this software (with or without changes)
+is allowed without the payment of fees or royalties provided that:
+
+  source code distributions include the above copyright notice, this
+  list of conditions and the following disclaimer;
+
+  binary distributions include the above copyright notice, this list
+  of conditions and the following disclaimer in their documentation.
+
+This software is provided 'as is' with no explicit or implied warranties
+in respect of its operation, including, but not limited to, correctness
+and fitness for purpose.
+---------------------------------------------------------------------------
+Issue Date: 20/12/2007
+*/
+
+sha2-gladman
+https://github.com/MediaArea/MediaInfoLib/blob/v26.12/Source/ThirdParty/sha2-gladman/sha2.c
 
 /*
 ---------------------------------------------------------------------------
