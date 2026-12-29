@@ -399,6 +399,43 @@ public sealed class AdvancedSaveTests
     }
 
     [UiFact]
+    public void ClosingThePresetListKeepsTheTypedValue()
+    {
+        const string height = "72";
+        using var settings = new TestSettingsFolder();
+        File.WriteAllText(settings.FilePath, TwoFileProfile);
+        using var app = _clip.OpenInAppWithSettings(settings.Path);
+        var page = app.OpenAdvancedSave();
+        page.SelectPreset("Resolution", "720");
+
+        page.SetValueInOpenList("Resolution", height);
+
+        page.WaitForVideoValue("Resolution", height);
+        Assert.Contains($"scale=-2:{height} ", page.VideoOptions);
+        page.SaveAsDefault();
+        Assert.Equal(height, page.SelectedVideoValue("Resolution"));
+    }
+
+    [UiFact]
+    public void EditAfterACommittedListValueReachesTheDraft()
+    {
+        const string first = "900";
+        const string second = "90";
+        using var settings = new TestSettingsFolder();
+        File.WriteAllText(settings.FilePath, TwoFileProfile);
+        using var app = _clip.OpenInAppWithSettings(settings.Path);
+        var page = app.OpenAdvancedSave();
+        page.SelectPreset("Resolution", "720");
+        page.SetValueInOpenList("Resolution", first);
+        page.WaitForVideoValue("Resolution", first);
+
+        page.SelectVideoValue("Resolution", second);
+
+        page.WaitForVideoValue("Resolution", second);
+        Assert.Contains($"scale=-2:{second} ", page.VideoOptions);
+    }
+
+    [UiFact]
     public void InvalidVideoTextSurvivesNavigationAndBlocksExportUntilCorrected()
     {
         const string invalid = "2147483648";

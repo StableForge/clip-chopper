@@ -2,6 +2,7 @@ using System.Drawing;
 using ClipChopper.WinUIApp.UiTests.Platform;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Patterns;
 using FlaUI.Core.Tools;
 
 namespace ClipChopper.WinUIApp.UiTests.Driver;
@@ -201,6 +202,36 @@ public sealed class AdvancedSavePage
             throwOnTimeout: false
         ).Result ?? throw new TimeoutException($"{automationId} did not offer '{value}'.");
         item.Patterns.SelectionItem.Pattern.Select();
+    }
+
+    public void SetValueInOpenList(string automationId, string value)
+    {
+        var list = VideoControl(automationId).Patterns.ExpandCollapse.Pattern;
+        list.Expand();
+        WaitForList(list, ExpandCollapseState.Expanded);
+        SelectVideoValue(automationId, value);
+        list.Collapse();
+        WaitForList(list, ExpandCollapseState.Collapsed);
+    }
+
+    public void WaitForVideoValue(string automationId, string value)
+    {
+        Retry.WhileFalse(
+            () => SelectedVideoValue(automationId) == value,
+            UiTiming.Timeout,
+            UiTiming.PollInterval,
+            throwOnTimeout: true
+        );
+    }
+
+    private static void WaitForList(IExpandCollapsePattern list, ExpandCollapseState state)
+    {
+        Retry.WhileFalse(
+            () => list.ExpandCollapseState.Value == state,
+            UiTiming.Timeout,
+            UiTiming.PollInterval,
+            throwOnTimeout: true
+        );
     }
 
     public string SelectedVideoValue(string automationId)
