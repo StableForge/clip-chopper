@@ -21,6 +21,18 @@ public sealed class AudioTrackLabelTests
     }
 
     [Fact]
+    public async Task KeepsNeutralNamesWhenOneStreamHasSeveralPrograms()
+    {
+        // MediaInfo lists both E-AC-3 programs of the first of two player streams.
+        AudioTrackMetadata[] tracks = [new("Game", null, null), new("Game", null, null), new("Mic", null, null)];
+
+        var clip = new ClipOpenState();
+        var names = await clip.LoadAudioTracksAsync(Task.FromResult(tracks), [1, 2]);
+        Assert.True(names.TryApply());
+        Assert.Equal(["Audio Track 1", "Audio Track 2"], clip.AudioTracks.Select(track => track.Name));
+    }
+
+    [Fact]
     public async Task PreservesNamesTitlesAndLanguages()
     {
         const string name = "Game";
