@@ -88,7 +88,14 @@ foreach ($entry in (Import-Csv -LiteralPath "$output.manifest.txt" -Delimiter "`
     if ($name -match '^(ff(mpeg|probe|play)\.exe|(av(codec|device|format|filter|util)|sw(resample|scale)|postproc)-\d+\.dll)$') {
         throw "The installer must not include $name."
     }
-    $packed[$entry.SourceFilename] = $entry.SHA256Sum
+    # Inno Setup 7 writes extended paths. Get-ChildItem returns ordinary paths.
+    $source = $entry.SourceFilename
+    if ($source.StartsWith('\\?\UNC\', [StringComparison]::OrdinalIgnoreCase)) {
+        $source = '\\' + $source.Substring('\\?\UNC\'.Length)
+    } elseif ($source.StartsWith('\\?\', [StringComparison]::Ordinal)) {
+        $source = $source.Substring('\\?\'.Length)
+    }
+    $packed[$source] = $entry.SHA256Sum
 }
 foreach ($item in (Get-ChildItem -LiteralPath $publish -File -Recurse)) {
     $hash = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash

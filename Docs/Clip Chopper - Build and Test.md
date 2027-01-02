@@ -39,14 +39,18 @@ The [WinUI test guide](../ClipChopper/Tests/ClipChopper.WinUIApp.UiTests/README.
 
 ## Installer
 
-Install Inno Setup 6 and put `ISCC.exe` on PATH. Use a clone with Git history and tags.
+Install Inno Setup 7.1.1 (x64). The example uses the per-user installation folder.
+If you installed it elsewhere, set `$iscc` to the full path of `ISCC.exe`.
+
+Use a clone with Git history and tags.
 Start with empty `Installer/publish` and `Installer/bin` folders under the app project.
 
 ```powershell
 $app = 'ClipChopper/Applications/ClipChopper.WinUIApp'
+$iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
 dotnet publish "$app/ClipChopper.WinUIApp.csproj" -c Release -p:Platform=x64 -r win-x64
 if ($LASTEXITCODE) { throw 'Publish failed.' }
-ISCC.exe "$app/Installer/Setup.iss"
+& $iscc "$app/Installer/Setup.iss"
 if ($LASTEXITCODE) { throw 'Setup compilation failed.' }
 ./ClipChopper/Tests/Installer/Test-Installer.ps1
 ```

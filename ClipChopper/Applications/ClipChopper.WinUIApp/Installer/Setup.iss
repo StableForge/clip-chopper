@@ -14,7 +14,7 @@
   #error Publish the third-party notices before compiling setup.
 #endif
 #define AppExe PublishPath + MyAppSetupName + ".exe"
-#define ProductVersion GetFileProductVersion(AppExe)
+#define ProductVersion GetFileProductVersionString(AppExe)
 #define MyAppVersion Copy(ProductVersion, 1, Pos("+", ProductVersion + "+") - 1)
 #define MyAppPublisher 'Valery Kirichenko'
 
